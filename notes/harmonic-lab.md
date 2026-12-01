@@ -31,13 +31,13 @@ Single-file HTML, canvas, no libraries. A standalone copy is needed for the micr
 - Test on synthetic /ɑ/ (true formants 730/1090/2440): fit found 719/1083/2494 Hz with 1.9 dB average error.
 - The filtered output's phases come from the filter, not the voice, so its waveform looks different from the recording even when the harmonic strengths match.
 
-## Noise & fricatives (v4)
-- New panel for sounds made from hiss instead of a buzz. Fricatives (s, sh, f, th) come from air forced through a narrow gap; the gap's position decides which frequencies are loud, which acts as a filter on noise.
-- Source: looped noise, white (flat), pink (−3 dB/octave) or brown (−6 dB/octave), all referenced to 100 Hz.
-- Filter: a curve of gains in dB at 160 points spaced evenly in log frequency from 100 Hz to 16 kHz (−60 to +6 dB). Drag on the graph to draw it; Smooth and Flat tools. Applied as an FIR filter (ConvolverNode, 4096-tap impulse response built from the curve).
-- Presets (approximate spectra written as Hz/dB points, interpolated in log frequency): s ("see"), sh ("she"), f ("fee"), th ("thin"), h ("ha"). Sibilants (s, sh) are loud and peaked; f and th are weak and flat; h is shaped like the following vowel.
-- Displays: the drawn filter, source × filter, and the measured output spectrum; 20 ms noise waveform; noise level.
-- Play the tone at the same time for voiced fricatives (z, zh, v, the "th" in "the").
+## Noise & fricatives (v4): drawn filter on noise
+- Panel at the bottom. Noise source: White / Pink (−3 dB/oct) / Brown (−6 dB/oct), both 0 dB at 100 Hz and below. Gaussian white noise, σ = 0.15, 4 s looped buffer.
+- Drawn filter: 160 gain points (dB, −60 to +6) spaced evenly in log frequency 100 Hz–16 kHz; drag to draw (strokes interpolated between pointer positions). Tools: Smooth (2 passes of a 7-point average), Flat (no filter).
+- Audio: noise → ConvolverNode (normalize off) with a 4096-tap FIR built by frequency sampling (magnitude = filter + colour in dB, zero phase, inverse FFT, centred, Hann window). On edits a new convolver is crossfaded in (15 ms), at most every 60 ms. Level = Noise level × Volume × 2. It can play together with the tone for voiced fricatives (z, zh, v, ð).
+- Display: drawn filter (teal), source × filter (dashed, for pink/brown), and measured output from an AnalyserNode (fftSize 4096, smoothing 0.85), calibrated to dB relative to the unfiltered source. A 20 ms waveform strip shows live output, or an offline preview when stopped.
+- Fricative presets (approximate, written as Hz/dB points): /s/ peak ~4.5–8.5 kHz at 0 dB; /ʃ/ peak ~2.5–3.2 kHz; /f/ and /θ/ flat around −20 dB above 1.5–2 kHz; /h/ shaped like /ɑ/ formants.
+- Test: the measured output matched the drawn curve within ~1 dB (s preset and a hand-drawn 2–3 kHz band).
 
 ## Ideas for later parts
-- Amplitude envelope (ADSR) and vibrato on playback, glottal-pulse source, spectrogram, side-by-side comparison of vowels, LPC formant estimation, real-time filtering of the live mic.
+- Mixing noise into the formant filter (breathy voice, /h/ from the vowel filter), amplitude envelopes for bursts (p, t, k) and transitions, spectrogram, analyzing recorded fricatives and fitting the drawn filter to them.
