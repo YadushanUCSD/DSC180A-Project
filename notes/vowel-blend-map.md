@@ -28,7 +28,7 @@ One sine oscillator per harmonic (max 48, ≤ 5 kHz), frequencies and gains ramp
 - v1: preset vowels (Peterson & Barney) on a regular polygon, Wachspress weights. This is the version in the video and in this repo's history before 2026-11-30.
 - v2: recorded vowels at polygon corners, user-set count 2–12.
 - v3: open space with freely placed points and time-mapped lines (this version).
-- The camera-controlled version is Gesture Blend Map.
+- The camera-controlled version is [Gesture Blend Map](gesture-blend-map.md).
 
 ## Ideas
 Consonant/noise components; let a line be re-recorded in place; export a traced path as audio.

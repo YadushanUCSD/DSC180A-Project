@@ -5,7 +5,7 @@ As instructed by my project mentor, all code in this repo is vibe coded using Cl
 
 The long-term goal of this project is an application that lets people who cannot speak produce speech with their bodies: specific motions are mapped to specific speech sounds, and performing them in succession produces speech entirely digitally.
 
-This quarter focused on learning the acoustics of sound and speech — sine waves, fundamental frequency and harmonics, the Fourier transform, and the source–filter model of the voice — by building a browser-based tool for each idea. Each app is a single self-contained HTML file (canvas + Web Audio, no build step); open it in Chrome or Edge. Each one has a short video walkthrough below.
+This quarter focused on learning the acoustics of sound and speech — sine waves, fundamental frequency and harmonics, the Fourier transform, and the source–filter model of the voice — by building a browser-based tool for each idea. Each app is a single self-contained HTML file (canvas + Web Audio, no build step); open it in Chrome or Edge. Most have a short video walkthrough below.
 
 ## Wave Mixer
 Type in frequencies and amplitudes to see each sine wave and their sum, hear the combined sound, and find how often the combined wave repeats.
@@ -35,6 +35,11 @@ A webcam tracks both hands: the right hand's pointing direction sets the pitch a
 
 [Open the app](apps/hand-theremin/index.html) · [Notes](notes/hand-theremin.md) · [Watch on YouTube](https://youtu.be/4UiIoKLFAgw)
 
+## Gesture Blend Map
+The camera version of Vowel Blend Map. Close your left fist while making a sound to place it (still for a point, moving for a line), wave an open left hand to hear the blend at that spot, and raise or lower your right hand to set the pitch.
+
+[Open the app](apps/gesture-blend-map/index.html) · [Notes](notes/gesture-blend-map.md)
+
 ## Running locally
 Download or clone the repo, then double-click an app's `index.html`, or serve the folder so the microphone and camera work reliably:
 
@@ -43,7 +48,7 @@ python3 -m http.server 8000
 # then open http://localhost:8000/apps/harmonic-lab/ (or apps/hand-theremin/, etc.)
 ```
 
-Microphone (Harmonic Lab) and camera (Hand Theremin) need a browser permission prompt; they work from `localhost` or `file://` in Chrome/Edge.
+Microphone (Harmonic Lab, Vowel Blend Map, Gesture Blend Map) and camera (Hand Theremin, Gesture Blend Map) need a browser permission prompt; they work from `localhost` or `file://` in Chrome, Edge or Safari. Hand tracking downloads its model the first time, so it needs an internet connection.
 
 ## Background
 Vowel formant values are the Peterson & Barney (1952) adult averages.
