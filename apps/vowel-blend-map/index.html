@@ -5,10 +5,11 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Gentium+Book+Plus:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;500&display=swap">
 <style>
-/* Layout: the vowel map is the instrument (left, large); the lab panel reads out the harmonics it produces (right). Stacks on phones. */
+/* Layout: the open sound space and its list of placed sounds (left); the lab panel reads out the harmonics being played (right). Stacks on phones. */
 :root{
   --paper:#f2f3f7; --card:#ffffff; --ink:#1a2132; --muted:#5b6377; --line:#d7dbe5;
-  --accent:#2f43c0; --accent-ink:#ffffff; --accent-soft:#e4e7fa; --grid:#eceef4;
+  --accent:#2f43c0; --accent-ink:#ffffff; --accent-soft:#e4e7fa; --grid:#e6e9f0; --dots:#c9cedb;
+  --rec:#d23a3f; --warn-bg:#fdf1e3; --warn-ink:#7a4510; --ok-bg:#e7f4ec; --ok-ink:#1f6b3d;
   --f-display:"Gentium Book Plus","Charis SIL","Noto Serif","Times New Roman",serif;
   --f-body:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif;
   --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
@@ -16,12 +17,14 @@
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
     --paper:#0f1219; --card:#171b25; --ink:#e6e8ef; --muted:#9ba2b4; --line:#2b3142;
-    --accent:#8e9cff; --accent-ink:#0f1219; --accent-soft:#232a47; --grid:#1f2431; color-scheme:dark;
+    --accent:#8e9cff; --accent-ink:#0f1219; --accent-soft:#232a47; --grid:#1f2431; --dots:#343b4e;
+    --rec:#ff6b6f; --warn-bg:#2e2416; --warn-ink:#f2c48d; --ok-bg:#16291e; --ok-ink:#8fd6a8; color-scheme:dark;
   }
 }
 :root[data-theme="dark"]{
   --paper:#0f1219; --card:#171b25; --ink:#e6e8ef; --muted:#9ba2b4; --line:#2b3142;
-  --accent:#8e9cff; --accent-ink:#0f1219; --accent-soft:#232a47; --grid:#1f2431; color-scheme:dark;
+  --accent:#8e9cff; --accent-ink:#0f1219; --accent-soft:#232a47; --grid:#1f2431; --dots:#343b4e;
+  --rec:#ff6b6f; --warn-bg:#2e2416; --warn-ink:#f2c48d; --ok-bg:#16291e; --ok-ink:#8fd6a8; color-scheme:dark;
 }
 *{box-sizing:border-box}
 body{
@@ -29,56 +32,91 @@ body{
   padding-left:max(16px,env(safe-area-inset-left,0px)); padding-right:max(16px,env(safe-area-inset-right,0px));
   padding-block:22px 40px;
 }
-.wrap{max-width:1180px; margin:0 auto; display:flex; flex-direction:column; gap:18px}
+.wrap{max-width:1240px; margin:0 auto; display:flex; flex-direction:column; gap:18px}
 header h1{font-family:var(--f-display); font-weight:700; font-size:34px; line-height:1.1; margin:0; text-wrap:balance}
 header h1 span{font-weight:400; font-style:italic; color:var(--muted)}
-header p{margin:6px 0 0; color:var(--muted); max-width:68ch}
-.layout{display:grid; grid-template-columns:minmax(0,1.12fr) minmax(0,1fr); gap:18px; align-items:start}
-@media (max-width:880px){ .layout{grid-template-columns:minmax(0,1fr)} }
+header p{margin:6px 0 0; color:var(--muted); max-width:74ch}
+.layout{display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); gap:18px; align-items:start}
+@media (max-width:920px){ .layout{grid-template-columns:minmax(0,1fr)} }
+.col{display:flex; flex-direction:column; gap:18px; min-width:0}
 .card{background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; display:flex; flex-direction:column; gap:14px; min-width:0}
 .label{font-size:11px; font-weight:700; letter-spacing:.09em; text-transform:uppercase; color:var(--muted); margin:0}
-#map{width:100%; aspect-ratio:1/1; max-width:100%; display:block; touch-action:none; cursor:crosshair; border-radius:6px}
-#map:focus-visible{outline:2px solid var(--accent); outline-offset:3px}
-.mixline{display:flex; flex-wrap:wrap; align-items:baseline; gap:6px 14px; min-height:34px}
-.mix{font-family:var(--f-display); font-size:22px; line-height:1.25}
+#space{width:100%; aspect-ratio:4/3; max-width:100%; display:block; touch-action:none; border-radius:8px; border:1px solid var(--line); background:var(--paper)}
+#space.rec{cursor:crosshair} #space.listen{cursor:pointer}
+#space:focus-visible{outline:2px solid var(--accent); outline-offset:3px}
+.toolbar{display:flex; flex-wrap:wrap; align-items:center; gap:10px 14px}
+.toolbar .grow{flex:1 1 auto}
+.srcline{display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; font-size:13.5px; color:var(--muted); min-height:32px}
+.srcline b{color:var(--ink); font-weight:700}
+.lvl{width:70px; height:6px; border-radius:3px; background:var(--grid); overflow:hidden; display:inline-block}
+.lvl i{display:block; height:100%; width:0; background:var(--rec)}
+.status{border-radius:8px; padding:9px 12px; font-size:13.5px; margin:0}
+.status.warn{background:var(--warn-bg); color:var(--warn-ink)}
+.status.ok{background:var(--ok-bg); color:var(--ok-ink)}
+.status.info{background:var(--accent-soft); color:var(--ink)}
+.mixline{display:flex; flex-wrap:wrap; align-items:baseline; gap:6px 14px; min-height:30px}
+.mix{font-family:var(--f-display); font-size:20px; line-height:1.3}
 .mix .chip{display:inline-flex; align-items:baseline; gap:5px; margin-right:12px; white-space:nowrap}
 .mix .dot{width:10px; height:10px; border-radius:50%; display:inline-block; align-self:center}
-.mix .pct{font-family:var(--f-mono); font-size:14px; color:var(--muted)}
+.mix .pct{font-family:var(--f-mono); font-size:13px; color:var(--muted)}
+.mix .empty{font-family:var(--f-body); font-size:14.5px; color:var(--muted)}
 .hint{color:var(--muted); font-size:13px; margin:0}
+.hint b{color:var(--ink)}
 .row{display:flex; flex-wrap:wrap; align-items:center; gap:10px 14px}
 button{font:inherit; color:inherit}
+button:disabled{opacity:.45; cursor:default}
 .play{
   display:inline-flex; align-items:center; gap:8px; border:0; border-radius:8px; padding:10px 18px;
-  background:var(--accent); color:var(--accent-ink); font-weight:700; cursor:pointer; min-width:116px; justify-content:center;
+  background:var(--accent); color:var(--accent-ink); font-weight:700; cursor:pointer; min-width:150px; justify-content:center;
 }
-.play:focus-visible,.seg button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
-.play svg{width:14px; height:14px; fill:currentColor}
+.play[aria-pressed="false"]{background:var(--accent-soft); color:var(--ink)}
+.play:focus-visible,.seg button:focus-visible,.btn:focus-visible,input:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+.play svg{width:16px; height:16px; fill:currentColor}
 .seg{display:inline-flex; border:1px solid var(--line); border-radius:8px; overflow:hidden}
-.seg button{border:0; background:transparent; padding:6px 12px; cursor:pointer; font-size:14px}
+.seg button{border:0; background:transparent; padding:6px 12px; cursor:pointer; font-size:14px; display:inline-flex; align-items:center; gap:6px}
 .seg button + button{border-left:1px solid var(--line)}
 .seg button[aria-pressed="true"]{background:var(--accent-soft); color:var(--ink); font-weight:700; box-shadow:inset 0 -2px 0 var(--accent)}
+.seg .rd{width:9px; height:9px; border-radius:50%; background:var(--rec)}
 .vol{display:flex; align-items:center; gap:8px; color:var(--muted); font-size:13px}
 input[type=range]{accent-color:var(--accent)}
-.sounds{display:grid; grid-template-columns:auto minmax(0,1fr); gap:4px 18px; align-items:center}
-.big-ipa{font-family:var(--f-display); font-size:56px; line-height:1; font-weight:700; grid-row:span 2; min-width:64px; text-align:center}
-.sounds .word{font-family:var(--f-display); font-size:18px}
-.sounds .word i{color:var(--muted)}
+.btn{border:1px solid var(--line); background:var(--card); border-radius:7px; padding:5px 10px; font-size:13.5px; cursor:pointer; display:inline-flex; align-items:center; gap:6px; white-space:nowrap}
+.btn:hover:not(:disabled){border-color:var(--muted)}
+.btn.danger{color:var(--rec)}
+.btn.on{background:var(--accent-soft); border-color:var(--accent)}
+
+/* placed sounds */
+.elist{display:flex; flex-direction:column}
+.erow{display:flex; flex-direction:column; gap:6px; padding-block:10px; border-top:1px solid var(--line)}
+.erow:first-child{border-top:0; padding-top:0}
+.etop{display:flex; flex-wrap:wrap; align-items:center; gap:8px}
+.etop .sw{width:14px; height:14px; flex:none}
+.etop .sw.pt{border-radius:50%}
+.etop .sw.ln{height:4px; width:18px; border-radius:2px}
+.ename{flex:1 1 7rem; min-width:0; max-width:12rem; font:inherit; font-family:var(--f-display); font-size:18px; font-weight:700; border:1px solid transparent; border-radius:6px; padding:2px 6px; background:transparent; color:var(--ink)}
+.ename:hover{border-color:var(--line)}
+.ename:focus{border-color:var(--accent); outline:none}
+.ebtns{display:flex; flex-wrap:wrap; gap:6px; margin-left:auto}
+.ebot{display:grid; grid-template-columns:minmax(0,1fr) 6rem 2.8rem; gap:10px; align-items:center; padding-left:26px}
+.estat{font-family:var(--f-mono); font-size:12.5px; color:var(--muted); font-variant-numeric:tabular-nums; min-width:0}
+.bar{height:8px; border-radius:4px; background:var(--grid); overflow:hidden; display:block}
+.bar i{display:block; height:100%; width:0; border-radius:4px}
+.ebot .p{font-family:var(--f-mono); font-size:13px; text-align:right; font-variant-numeric:tabular-nums}
+.empty-list{color:var(--muted); font-size:14px; margin:0}
+@media (max-width:480px){ .ebot{grid-template-columns:minmax(0,1fr) 4rem 2.6rem; padding-left:0} }
+
+.sounds{display:grid; grid-template-columns:minmax(0,1fr); gap:2px}
+.big-name{font-family:var(--f-display); font-size:40px; line-height:1.05; font-weight:700; overflow-wrap:anywhere}
+.sounds .word{font-family:var(--f-display); font-size:17px; color:var(--muted)}
+.sounds .word i{color:var(--ink)}
 .formants{display:flex; flex-wrap:wrap; gap:4px 16px; font-family:var(--f-mono); font-size:13px; color:var(--muted); font-variant-numeric:tabular-nums}
 .formants b{color:var(--ink); font-weight:500}
 canvas.plot{width:100%; display:block}
 #harm{height:190px}
 #wave{height:110px}
-.corners{display:flex; flex-direction:column; gap:8px}
-.corner{display:grid; grid-template-columns:14px minmax(0,8.5rem) minmax(0,1fr) 3.4rem; gap:10px; align-items:center}
-.corner .sw{width:14px; height:14px; border-radius:50%}
-.corner select{width:100%; font:inherit; font-size:14px; padding:4px 6px; border-radius:6px; border:1px solid var(--line); background:var(--card); color:var(--ink)}
-.corner .bar{height:8px; border-radius:4px; background:var(--grid); overflow:hidden}
-.corner .bar i{display:block; height:100%; width:0; border-radius:4px}
-.corner .p{font-family:var(--f-mono); font-size:13px; text-align:right; font-variant-numeric:tabular-nums}
 .settings{display:grid; grid-template-columns:auto minmax(0,1fr); gap:12px 14px; align-items:center}
 .settings > .label{white-space:nowrap}
-.pitch{display:flex; align-items:center; gap:10px; min-width:0}
-.pitch input{flex:1; min-width:0}
+.pitch{display:flex; flex-wrap:wrap; align-items:center; gap:8px 10px; min-width:0}
+.pitch input{flex:1 1 8rem; min-width:0}
 .pitch output{font-family:var(--f-mono); font-size:13px; white-space:nowrap; font-variant-numeric:tabular-nums}
 .check{display:inline-flex; align-items:center; gap:8px; font-size:14px; cursor:pointer}
 .note{font-size:13px; color:var(--muted); margin:0; max-width:65ch}
@@ -87,34 +125,55 @@ hr{border:0; border-top:1px solid var(--line); margin:0}
 @media (max-width:480px){
   header h1{font-size:28px}
   .settings{grid-template-columns:minmax(0,1fr)}
-  .corner{grid-template-columns:14px minmax(0,7rem) minmax(0,1fr) 3rem}
 }
 </style>
 
 <div class="wrap">
   <header>
-    <h1>Vowel Blend Map <span>— place a point, hear the vowel</span></h1>
-    <p>Each corner is a vowel. Drag the point anywhere inside the shape and the sound is rebuilt from harmonics: the closer you are to a corner, the more of that vowel's formant shape the harmonics take on. Halfway along an edge is exactly halfway between two vowels.</p>
+    <h1>Vowel Blend Map <span>— draw with your voice</span></h1>
+    <p>An open space you fill with your own sounds. Press and hold while making a sound to drop a point. Drag while you make a sound to draw a line that follows your recording in time. Then hover anywhere: the harmonics are rebuilt from the points and lines around the cursor.</p>
   </header>
 
   <div class="layout">
-    <section class="card" aria-label="Vowel map">
-      <canvas id="map" tabindex="0" aria-label="Vowel map. Click or drag to place the point. Arrow keys move it."></canvas>
-      <div class="mixline"><div class="mix" id="mix"></div></div>
-      <p class="hint">Click or drag to place the point. Hold the mouse down to listen, or press Play to keep it sounding. Small rings mark exact halfway points; the point snaps to them. Space plays and stops; arrow keys nudge the point.</p>
-    </section>
+    <div class="col">
+      <section class="card" aria-label="Sound space">
+        <div class="toolbar">
+          <div class="seg" id="segMode" role="group" aria-label="Mode">
+            <button data-v="record" aria-pressed="true"><span class="rd"></span>Record</button><button data-v="listen" aria-pressed="false">Listen</button>
+          </div>
+          <div class="seg" id="segSource" role="group" aria-label="Sound source">
+            <button data-v="mic" aria-pressed="true">Microphone</button><button data-v="file" aria-pressed="false">Audio file</button>
+          </div>
+          <span class="grow"></span>
+          <button class="btn" id="undo" disabled>Undo</button>
+          <button class="btn danger" id="clearAll" disabled>Clear all</button>
+        </div>
+        <div class="srcline" id="srcline"></div>
+        <p class="status" id="status" hidden></p>
+        <canvas id="space" class="rec" tabindex="0" aria-label="Sound space. In Record mode, press and hold while making a sound to place a point, or drag to draw a line. Hover to listen. Arrow keys move the listening point."></canvas>
+        <div class="mixline"><div class="mix" id="mix"></div></div>
+        <p class="hint" id="hint"></p>
+        <input type="file" id="file" accept="audio/*,.wav,.mp3,.m4a,.ogg,.webm,.aac,.flac" hidden>
+      </section>
+
+      <section class="card" aria-label="Placed sounds">
+        <p class="label">Placed sounds</p>
+        <div class="elist" id="elist"></div>
+        <p class="note">Your points and lines are kept in this browser. <b>▶ Original</b> plays what was recorded. <b>▶ Trace</b> moves the cursor along a line at the speed you drew it, so you hear the line rebuilt from harmonics.</p>
+      </section>
+    </div>
 
     <aside class="card" aria-label="Sound and harmonics">
       <div class="row">
-        <button class="play" id="play" aria-pressed="false"><svg viewBox="0 0 14 14" id="playIcon"><path d="M2 1l11 6-11 6z"/></svg><span id="playTxt">Play</span></button>
+        <button class="play" id="play" aria-pressed="true"><svg viewBox="0 0 16 16" id="playIcon"></svg><span id="playTxt">Hover sound on</span></button>
         <label class="vol">Volume <input type="range" id="vol" min="0" max="1" step="0.01" value="0.6"></label>
       </div>
 
       <div>
         <p class="label">Sounds closest to</p>
         <div class="sounds" style="margin-top:6px">
-          <div class="big-ipa" id="nearIpa">ɑ</div>
-          <div class="word" id="nearWord"></div>
+          <div class="big-name" id="nearName">—</div>
+          <div class="word" id="nearWord">Place a sound, then hover to hear it</div>
           <div class="formants" id="formants"></div>
         </div>
       </div>
@@ -131,121 +190,310 @@ hr{border:0; border-top:1px solid var(--line); margin:0}
       </div>
 
       <hr>
-      <div class="corners" id="corners"></div>
-
       <div class="settings">
-        <p class="label">Vowels</p>
-        <div class="seg" id="segN">
-          <button data-v="3" aria-pressed="true">3</button><button data-v="4">4</button><button data-v="5">5</button><button data-v="6">6</button>
-        </div>
-        <p class="label">Voice</p>
-        <div class="seg" id="segVoice">
-          <button data-v="m" aria-pressed="true">Man</button><button data-v="w">Woman</button>
-        </div>
         <p class="label">Pitch</p>
-        <div class="pitch"><input type="range" id="pitch" min="0" max="1" step="0.001" aria-label="Pitch"><output id="pitchOut"></output></div>
-        <p class="label">Blend</p>
-        <div class="seg" id="segMode">
-          <button data-v="formant" aria-pressed="true">Formants</button><button data-v="harm">Harmonic levels</button>
+        <div class="pitch">
+          <div class="seg" id="segPitch" role="group" aria-label="Pitch source">
+            <button data-v="rec" aria-pressed="true">From recordings</button><button data-v="fixed" aria-pressed="false">Fixed</button>
+          </div>
+          <input type="range" id="pitch" min="0" max="1" step="0.001" aria-label="Fixed pitch" disabled>
+          <output id="pitchOut"></output>
         </div>
+        <p class="label">Blend</p>
+        <div class="seg" id="segBlend" role="group" aria-label="Blend method">
+          <button data-v="formant" aria-pressed="true">Formants</button><button data-v="harm" aria-pressed="false">Harmonic levels</button>
+        </div>
+        <p class="label">Reach</p>
+        <div class="pitch">
+          <span class="hint">Wide</span><input type="range" id="reach" min="1.5" max="6" step="0.1" value="3" aria-label="How far each sound's pull reaches"><span class="hint">Local</span>
+        </div>
+        <p class="label">Loudness</p>
+        <label class="check"><input type="checkbox" id="follow" checked> Follow the loudness of the recordings</label>
         <p class="label">Vibrato</p>
-        <label class="check"><input type="checkbox" id="vib" checked> Gentle vibrato (makes it sound more like a voice)</label>
+        <label class="check"><input type="checkbox" id="vib" checked> Gentle vibrato</label>
       </div>
 
-      <p class="note" id="eqNote"></p>
-      <p class="note"><b>Formants</b> slides the resonances (F1, F2, F3) smoothly from one vowel to the other, so the midpoint is a real in‑between vowel. <b>Harmonic levels</b> averages each harmonic's level in dB instead; the midpoint keeps both vowels' peaks and sounds more like the two layered.</p>
+      <p class="note">Every point and line pulls on the sound in proportion to how close it is. Halfway between two points is an exact 50/50 mix. On a line, the cursor hears the moment of the recording at the closest spot on that line. <b>Reach</b> sets how quickly a sound's pull fades with distance.</p>
+      <p class="note"><b>Formants</b> measures the resonances (F1, F2, F3) in each recording and slides them smoothly between sounds, so in‑between spots are real in‑between vowels. <b>Harmonic levels</b> uses each recording's measured harmonic levels directly and averages them in dB, which keeps more of your voice's character.</p>
     </aside>
   </div>
 </div>
 
 <script>
 (() => {
-// ---------- Vowel data: Peterson & Barney (1952) average F1/F2/F3 ----------
+// ---------- Reference vowels (only used to name the nearest standard vowel) ----------
 const VOW = {
-  'i': {say:'ee', word:'see',     m:[270,2290,3010], w:[310,2790,3310]},
-  'ɪ': {say:'ih', word:'sit',     m:[390,1990,2550], w:[430,2480,3070]},
-  'ɛ': {say:'eh', word:'bed',     m:[530,1840,2480], w:[610,2330,2990]},
-  'æ': {say:'a',  word:'cat',     m:[660,1720,2410], w:[860,2050,2850]},
-  'ɑ': {say:'ah', word:'father',  m:[730,1090,2440], w:[850,1220,2810]},
-  'ɔ': {say:'aw', word:'thought', m:[570, 840,2410], w:[590, 920,2710]},
-  'ʌ': {say:'uh', word:'cup',     m:[640,1190,2390], w:[760,1400,2780]},
-  'ʊ': {say:'oo', word:'book',    m:[440,1020,2240], w:[470,1160,2680]},
-  'u': {say:'oo', word:'boot',    m:[300, 870,2240], w:[370, 950,2670]},
-  'ɝ': {say:'er', word:'bird',    m:[490,1350,1690], w:[500,1640,1960]},
+  'i': {say:'ee', word:'see',     m:[270,2290], w:[310,2790]},
+  'ɪ': {say:'ih', word:'sit',     m:[390,1990], w:[430,2480]},
+  'ɛ': {say:'eh', word:'bed',     m:[530,1840], w:[610,2330]},
+  'æ': {say:'a',  word:'cat',     m:[660,1720], w:[860,2050]},
+  'ɑ': {say:'ah', word:'father',  m:[730,1090], w:[850,1220]},
+  'ɔ': {say:'aw', word:'thought', m:[570, 840], w:[590, 920]},
+  'ʌ': {say:'uh', word:'cup',     m:[640,1190], w:[760,1400]},
+  'ʊ': {say:'oo', word:'book',    m:[440,1020], w:[470,1160]},
+  'u': {say:'oo', word:'boot',    m:[300, 870], w:[370, 950]},
+  'ɝ': {say:'er', word:'bird',    m:[490,1350], w:[500,1640]},
 };
-const KEYS = Object.keys(VOW);
-const DEFAULTS = {3:['ɑ','i','u'], 4:['æ','i','u','ɑ'], 5:['ɑ','ɛ','i','u','ɔ'], 6:['æ','ɛ','i','u','ɔ','ɑ']};
-const SLOT = ['#e0565b','#3b8fd9','#d99a26','#3aa66a','#9a6ad6','#2ba3a3'];
-const MAXH = 48, FMAX = 5000;
+const SLOT = ['#e0565b','#3b8fd9','#d99a26','#3aa66a','#9a6ad6','#2ba3a3','#d4688f','#8a9a2c','#c8763c','#5a6fd6','#4d9b8a','#a5679f'];
+const MAXH = 48, FMAX = 5000, PMIN = 60, PMAX = 500, ASPECT = 0.75, MAXCAP = 12, MAXEL = 40;
 
-const S = {
-  n:3, corners:[...DEFAULTS[3]], p:{x:0,y:0}, voice:'m', f0:120, mode:'formant',
-  vib:true, vol:0.6, playing:false, held:false
-};
-
-// ---------- Geometry ----------
-let V = [];
-function makeVerts(n){
-  const off = n % 2 ? 0 : 180 / n;
-  V = [];
-  for (let k = 0; k < n; k++){
-    const t = (90 + 360 * k / n + off) * Math.PI / 180;
-    V.push({x:Math.cos(t), y:Math.sin(t)});
+// ANALYSIS-START
+const AFS = 11025, HOP = 256;
+function fail(msg){ const e = new Error(msg); e.user = true; return e; }
+function fft(re, im){
+  const n = re.length;
+  for (let i=1, j=0; i<n; i++){
+    let bit = n >> 1; for (; j & bit; bit >>= 1) j ^= bit; j ^= bit;
+    if (i < j){ let t=re[i]; re[i]=re[j]; re[j]=t; t=im[i]; im[i]=im[j]; im[j]=t; }
   }
-}
-const area = (a,b,c) => ((b.x-a.x)*(c.y-a.y) - (b.y-a.y)*(c.x-a.x)) / 2;
-function orient(){ let s=0; for (let i=0;i<V.length;i++) s += area({x:0,y:0}, V[i], V[(i+1)%V.length]); return Math.sign(s); }
-
-// Wachspress coordinates: exact at corners, linear along edges, smooth inside.
-function weights(p){
-  const n = V.length, sg = orient(), a = [];
-  for (let i=0;i<n;i++) a.push(sg * area(p, V[i], V[(i+1)%n]));
-  for (let i=0;i<n;i++){
-    if (a[i] < 1e-7){
-      const A = V[i], B = V[(i+1)%n], dx=B.x-A.x, dy=B.y-A.y;
-      let t = ((p.x-A.x)*dx + (p.y-A.y)*dy) / (dx*dx+dy*dy);
-      t = Math.min(1, Math.max(0, t));
-      const w = new Array(n).fill(0); w[i] = 1-t; w[(i+1)%n] += t; return w;
+  for (let len=2; len<=n; len<<=1){
+    const ang = -2*Math.PI/len, wr = Math.cos(ang), wi = Math.sin(ang);
+    for (let i=0; i<n; i+=len){
+      let cr=1, ci=0;
+      for (let j=0; j<len/2; j++){
+        const a=i+j, b=a+len/2, tr=re[b]*cr-im[b]*ci, ti=re[b]*ci+im[b]*cr;
+        re[b]=re[a]-tr; im[b]=im[a]-ti; re[a]+=tr; im[a]+=ti;
+        const nr=cr*wr-ci*wi; ci=cr*wi+ci*wr; cr=nr;
+      }
     }
   }
-  const w = []; let sum = 0;
-  for (let i=0;i<n;i++){
-    const C = sg * area(V[(i-1+n)%n], V[i], V[(i+1)%n]);
-    const wi = C / (a[(i-1+n)%n] * a[i]); w.push(wi); sum += wi;
-  }
-  return w.map(x => x/sum);
 }
-function inside(p){ const sg=orient(); for (let i=0;i<V.length;i++) if (sg*area(p,V[i],V[(i+1)%V.length]) < 0) return false; return true; }
-function clampToPoly(p){
-  if (inside(p)) return p;
-  let best=null, bd=Infinity;
-  for (let i=0;i<V.length;i++){
-    const A=V[i], B=V[(i+1)%V.length], dx=B.x-A.x, dy=B.y-A.y;
-    let t=((p.x-A.x)*dx+(p.y-A.y)*dy)/(dx*dx+dy*dy); t=Math.min(1,Math.max(0,t));
-    const q={x:A.x+t*dx, y:A.y+t*dy}, d=(q.x-p.x)**2+(q.y-p.y)**2;
-    if (d<bd){bd=d; best=q;}
-  }
-  return best;
+function median(a){ const s=[...a].sort((x,y)=>x-y), m=s.length>>1; return s.length%2 ? s[m] : (s[m-1]+s[m])/2; }
+
+// YIN pitch for one window starting at s (null when unvoiced)
+const YT = {tmax: Math.floor(AFS/60), tmin: Math.floor(AFS/500), W: 840};
+function yinAt(x, s, strict){
+  const {tmax, tmin, W} = YT;
+  if (s + W + tmax > x.length) s = x.length - W - tmax;
+  if (s < 0) return null;
+  const d = new Float64Array(tmax+1), c = new Float64Array(tmax+1);
+  for (let t=1; t<=tmax; t++){ let sum=0; for (let j=0;j<W;j++){ const q=x[s+j]-x[s+j+t]; sum+=q*q; } d[t]=sum; }
+  let run=0; c[0]=1;
+  for (let t=1; t<=tmax; t++){ run+=d[t]; c[t] = run>0 ? d[t]*t/run : 1; }
+  let tau=-1;
+  for (let t=tmin; t<=tmax; t++){ if (c[t]<0.15){ while (t+1<=tmax && c[t+1]<c[t]) t++; tau=t; break; } }
+  if (tau<0){ let mi=tmin; for (let t=tmin;t<=tmax;t++) if (c[t]<c[mi]) mi=t; if (c[mi] < (strict ? 0.3 : 0.35)) tau=mi; }
+  if (tau<0) return null;
+  let tf = tau;
+  if (tau>tmin && tau<tmax){ const a=c[tau-1], b=c[tau], e=c[tau+1], den=a-2*b+e; if (den>0) tf += 0.5*(a-e)/den; }
+  return AFS/tf;
 }
-function snapTargets(){
-  const t=[{x:0,y:0}];
-  for (let i=0;i<V.length;i++){ const A=V[i],B=V[(i+1)%V.length]; t.push(A, {x:(A.x+B.x)/2, y:(A.y+B.y)/2}); }
-  return t;
+function yinF0(x){
+  const out = [];
+  for (let s=0; s+YT.W+YT.tmax<=x.length; s+=400){ const f = yinAt(x, s); if (f) out.push(f); }
+  if (out.length < 2) throw fail("Couldn't find a steady pitch. Sing or say one vowel and hold it.");
+  return median(out);
+}
+
+// Hann power spectrum of N samples centred on c
+function powerAt(x, c, N){
+  const re = new Float64Array(N), im = new Float64Array(N), s = c - N/2;
+  for (let j=0;j<N;j++){ const k=s+j; re[j] = (k>=0 && k<x.length ? x[k] : 0) * (0.5 - 0.5*Math.cos(2*Math.PI*j/(N-1))); }
+  fft(re, im);
+  const P = new Float64Array(N/2); for (let k=0;k<N/2;k++) P[k] = re[k]*re[k] + im[k]*im[k];
+  return P;
+}
+// Level of each harmonic (dB, loudest = 0)
+function levelsFromPower(P, N, f0){
+  const bw = AFS/N, H = Math.max(1, Math.floor(Math.min(FMAX, AFS/2-150)/f0)), out = [];
+  for (let h=1; h<=H; h++){
+    const lo = Math.max(1, Math.round((h-0.35)*f0/bw)), hi = Math.min(N/2-1, Math.max(Math.round((h+0.35)*f0/bw), Math.round(h*f0/bw)));
+    let m = 0; for (let k=lo;k<=hi;k++) if (P[k]>m) m=P[k];
+    out.push(10*Math.log10(m + 1e-20));
+  }
+  const mx = Math.max(...out);
+  return out.map(v => Math.max(v-mx, -80));
+}
+function harmonicLevels(x, f0){
+  const N = 2048, P = new Float64Array(N/2);
+  for (let c=N/2;; c+=1024){ const q = powerAt(x, c, N); for (let k=0;k<N/2;k++) P[k]+=q[k]; if (c+1024+N/2 > x.length) break; }
+  return levelsFromPower(P, N, f0);
+}
+
+// Formants from linear prediction (order 12 at 11 kHz) and polynomial roots
+function lpcFormants(x){
+  const p = 12, L = 320, hop = 160, r = new Float64Array(p+1), w = new Float64Array(L);
+  for (let j=0;j<L;j++) w[j] = 0.54 - 0.46*Math.cos(2*Math.PI*j/(L-1));
+  const e = new Float64Array(x.length); e[0]=x[0];
+  for (let i=1;i<x.length;i++) e[i] = x[i] - 0.97*x[i-1];
+  const f = new Float64Array(L);
+  for (let s=0; s+L<=e.length; s+=hop){
+    for (let j=0;j<L;j++) f[j] = e[s+j]*w[j];
+    for (let lag=0; lag<=p; lag++){ let acc=0; for (let j=0;j+lag<L;j++) acc += f[j]*f[j+lag]; r[lag]+=acc; }
+  }
+  if (r[0] <= 0) throw fail('That recording is silent.');
+  r[0] *= 1.0001;
+  let a = new Float64Array(p+1); a[0]=1; let E = r[0];
+  for (let i=1;i<=p;i++){
+    let acc = r[i]; for (let j=1;j<i;j++) acc += a[j]*r[i-j];
+    const k = -acc/E, na = a.slice();
+    for (let j=1;j<i;j++) na[j] = a[j] + k*a[i-j];
+    na[i] = k; a = na; E *= (1-k*k);
+  }
+  const zr = [], zi = [];
+  for (let i=0;i<p;i++){ const ang = 0.4 + 2*Math.PI*i/p; zr.push(0.9*Math.cos(ang)); zi.push(0.9*Math.sin(ang)); }
+  for (let it=0; it<400; it++){
+    let move = 0;
+    for (let i=0;i<p;i++){
+      let vr=1, vi=0;
+      for (let k=1;k<=p;k++){ const nr = vr*zr[i]-vi*zi[i] + a[k], ni = vr*zi[i]+vi*zr[i]; vr=nr; vi=ni; }
+      let dr=1, di=0;
+      for (let j=0;j<p;j++){ if (j===i) continue; const xr=zr[i]-zr[j], xi=zi[i]-zi[j]; const nr=dr*xr-di*xi, ni=dr*xi+di*xr; dr=nr; di=ni; }
+      const den = dr*dr+di*di || 1e-30, qr = (vr*dr+vi*di)/den, qi = (vi*dr-vr*di)/den;
+      zr[i]-=qr; zi[i]-=qi; move += Math.abs(qr)+Math.abs(qi);
+    }
+    if (move < 1e-12) break;
+  }
+  const cand = [];
+  for (let i=0;i<p;i++){
+    if (zi[i] <= 0.01) continue;
+    const fr = Math.atan2(zi[i], zr[i])*AFS/(2*Math.PI), mag = Math.hypot(zr[i], zi[i]), bw = -Math.log(mag)*AFS/Math.PI;
+    if (fr>150 && fr<AFS/2-300 && bw>0 && bw<600) cand.push({f:fr, b:bw});
+  }
+  cand.sort((u,v)=>u.f-v.f);
+  const F = [], B = [], def = [500,1500,2500];
+  for (let i=0;i<3;i++){
+    if (cand[i]){ F.push(cand[i].f); B.push(Math.min(350, Math.max(40, cand[i].b))); }
+    else { F.push(Math.max(def[i], (F[i-1]||0)+400)); B.push(120); }
+  }
+  return {F, B};
+}
+
+// A held sound: measure its steadiest loud stretch as one frame
+function analyzeSignal(y){
+  const fr=256, hop=128, R=[];
+  for (let i=0;i+fr<=y.length;i+=hop){ let s=0; for (let j=0;j<fr;j++) s+=y[i+j]*y[i+j]; R.push(Math.sqrt(s/fr)); }
+  if (R.length < 4) throw fail('That sound was too short. Hold it a little longer.');
+  const m = Math.max(...R);
+  if (m < 0.003) throw fail("Didn't hear anything.");
+  const th = 0.25*m; let best=[0,0], s=-1, gap=0;
+  for (let i=0;i<R.length;i++){
+    if (R[i]>=th){ if (s<0) s=i; gap=0; if (i-s > best[1]-best[0]) best=[s,i]; }
+    else if (s>=0 && ++gap>2){ s=-1; gap=0; }
+  }
+  let a = best[0]*hop, b = best[1]*hop + fr;
+  const len = b-a;
+  if (len < 0.25*AFS) throw fail('That sound was too short. Hold it for about a second.');
+  a += Math.floor(len*0.15); b -= Math.floor(len*0.15);
+  const maxL = Math.round(1.2*AFS);
+  if (b-a > maxL){ const c=(a+b)>>1; a = c-(maxL>>1); b = a+maxL; }
+  const seg = Float32Array.from(y.subarray ? y.subarray(a,b) : y.slice(a,b));
+  let ss = 0, pk = 0; for (const v of seg){ ss += v*v; pk = Math.max(pk, Math.abs(v)); }
+  const lev = 20*Math.log10(Math.sqrt(ss/seg.length) + 1e-9);
+  if (pk > 0) for (let i=0;i<seg.length;i++) seg[i] *= 0.9/pk;
+  const f0 = yinF0(seg), hdb = harmonicLevels(seg, f0), {F, B} = lpcFormants(seg);
+  return {frame:{f0, F, B, hdb, lev}, seg};
+}
+
+// A sound that changes over time: one frame every HOP samples, silence trimmed from both ends
+function analyzeTrack(y){
+  const n = Math.floor(y.length/HOP);
+  if (n < 6) throw fail('That sound was too short.');
+  const rms = new Float64Array(n);
+  for (let i=0;i<n;i++){ const c=i*HOP; let s=0, m=0; for (let j=c-256;j<c+256;j++) if (j>=0 && j<y.length){ s+=y[j]*y[j]; m++; } rms[i] = Math.sqrt(s/Math.max(1,m)); }
+  let maxR = 0; for (const v of rms) maxR = Math.max(maxR, v);
+  if (maxR < 0.003) throw fail("Didn't hear anything.");
+  const thr = Math.max(0.1*maxR, 0.002), f0 = new Float64Array(n);
+  for (let i=0;i<n;i++) if (rms[i] >= thr){ const f = yinAt(y, i*HOP - 512, true); if (f) f0[i] = f; }
+  const vi = []; for (let i=0;i<n;i++) if (f0[i]) vi.push(i);
+  if (vi.length < 6) throw fail("Couldn't hear a steady voiced sound. Hold the sound a little longer.");
+  // median-smooth pitch across voiced frames
+  const sm = vi.map((i,k) => median(vi.slice(Math.max(0,k-2), k+3).map(j => f0[j])));
+  vi.forEach((i,k) => f0[i] = sm[k]);
+  const fa = vi[0], fb = vi[vi.length-1], N = 1024, P = {};
+  const pw = i => P[i] || (P[i] = powerAt(y, i*HOP, N));
+  const frames = [], voiced = [];
+  for (let i=fa;i<=fb;i++){
+    const lev = 20*Math.log10(rms[i] + 1e-9);
+    if (!f0[i]){ frames.push({lev}); voiced.push(false); continue; }
+    const S3 = new Float64Array(N/2), A = pw(Math.max(fa,i-1)), B0 = pw(i), C = pw(Math.min(fb,i+1));
+    for (let k=0;k<N/2;k++) S3[k] = A[k]+B0[k]+C[k];
+    let fm;
+    try { const c = i*HOP; fm = lpcFormants(Float32Array.from(y.slice(Math.max(0,c-240), Math.min(y.length, c+240)))); }
+    catch(e){ fm = {F:[500,1500,2500], B:[120,120,120]}; }
+    frames.push({f0:f0[i], F:fm.F, B:fm.B, hdb:levelsFromPower(S3, N, f0[i]), lev});
+    voiced.push(true);
+  }
+  // median-smooth formant tracks over voiced frames
+  const idx = []; voiced.forEach((v,k) => v && idx.push(k));
+  for (let q=0;q<3;q++){
+    const Fs = idx.map((k,j) => median(idx.slice(Math.max(0,j-2), j+3).map(m => frames[m].F[q])));
+    const Bs = idx.map((k,j) => median(idx.slice(Math.max(0,j-2), j+3).map(m => frames[m].B[q])));
+    idx.forEach((k,j) => { frames[k].F[q] = Fs[j]; frames[k].B[q] = Bs[j]; });
+  }
+  // fill quiet gaps from the nearest voiced frame
+  for (let k=0;k<frames.length;k++){
+    if (voiced[k]) continue;
+    let a=k-1, b=k+1; while (a>=0 && !voiced[a]) a--; while (b<frames.length && !voiced[b]) b++;
+    const src = (a<0) ? frames[b] : (b>=frames.length) ? frames[a] : (k-a <= b-k ? frames[a] : frames[b]);
+    frames[k] = {f0:src.f0, F:src.F.slice(), B:src.B.slice(), hdb:src.hdb, lev:frames[k].lev};
+  }
+  const s0 = Math.max(0, fa*HOP - HOP), s1 = Math.min(y.length, fb*HOP + HOP);
+  const seg = Float32Array.from(y.slice(s0, s1));
+  let pk = 0; for (const v of seg) pk = Math.max(pk, Math.abs(v));
+  if (pk > 0) for (let i=0;i<seg.length;i++) seg[i] *= 0.9/pk;
+  return {frames, ta: fa*HOP/AFS, tb: fb*HOP/AFS, seg};
+}
+// ANALYSIS-END
+
+// ---------- State ----------
+const S = {
+  els:[], nextId:1, nextColor:0, mode:'record', source:'mic', p:null, hover:false, kbd:false, listenHeld:false,
+  hoverOn:true, fixedF0:140, pitchMode:'rec', blend:'formant', reach:3, follow:true, vib:true, vol:0.6,
+  cap:null, trace:null, clip:null, clipName:'', mic:'off'
+};
+let levRef = -20;
+function recomputeLevRef(){ let m = -Infinity; S.els.forEach(el => el.frames.forEach(f => m = Math.max(m, f.lev))); levRef = isFinite(m) ? m : -20; }
+
+// ---------- Geometry of placed sounds ----------
+const EPS2 = 0.003*0.003;
+function nearestOnLine(el, p){
+  const P = el.pts; let bd = Infinity, bt = 0, bx = P[0][0], by = P[0][1];
+  if (P.length === 1) return {d2:(P[0][0]-p.x)**2 + (P[0][1]-p.y)**2, t:P[0][2], x:bx, y:by};
+  for (let i=0;i<P.length-1;i++){
+    const a=P[i], b=P[i+1], dx=b[0]-a[0], dy=b[1]-a[1], L2=dx*dx+dy*dy;
+    let u = L2>0 ? ((p.x-a[0])*dx + (p.y-a[1])*dy)/L2 : 0; u = Math.max(0, Math.min(1, u));
+    const qx=a[0]+u*dx, qy=a[1]+u*dy, d=(qx-p.x)**2+(qy-p.y)**2;
+    if (d<bd){ bd=d; bt=a[2]+u*(b[2]-a[2]); bx=qx; by=qy; }
+  }
+  return {d2:bd, t:bt, x:bx, y:by};
+}
+function framesAt(el, t){
+  const fpos = Math.max(0, Math.min(el.frames.length-1, t*AFS/HOP)), i = Math.floor(fpos), u = fpos - i;
+  if (i >= el.frames.length-1 || u < 1e-3) return [[el.frames[i], 1]];
+  return [[el.frames[i], 1-u], [el.frames[i+1], u]];
+}
+function posAt(el, t){
+  const P = el.pts;
+  if (t <= P[0][2]) return {x:P[0][0], y:P[0][1]};
+  for (let i=0;i<P.length-1;i++){
+    const a=P[i], b=P[i+1];
+    if (t <= b[2]){ const u = b[2]>a[2] ? (t-a[2])/(b[2]-a[2]) : 1; return {x:a[0]+u*(b[0]-a[0]), y:a[1]+u*(b[1]-a[1])}; }
+  }
+  const z = P[P.length-1]; return {x:z[0], y:z[1]};
+}
+function contribs(p){
+  const items = []; let tot = 0;
+  for (const el of S.els){
+    let d2, at, subs;
+    if (el.type === 'point'){ d2 = (el.x-p.x)**2 + (el.y-p.y)**2; at = {x:el.x, y:el.y}; subs = [[el.frames[0],1]]; }
+    else { const r = nearestOnLine(el, p); d2 = r.d2; at = {x:r.x, y:r.y}; subs = framesAt(el, r.t); }
+    const w = 1/Math.pow(d2 + EPS2, S.reach/2); items.push({el, w, at, subs}); tot += w;
+  }
+  items.forEach(it => it.w /= tot);
+  return items;
 }
 
 // ---------- Synthesis ----------
-function formantSet(key){
-  const t = S.voice === 'w' ? VOW[key].w : VOW[key].m;
-  return S.voice === 'w'
-    ? {F:[t[0],t[1],t[2],4100,4950], B:[90,110,170,280,320]}
-    : {F:[t[0],t[1],t[2],3500,4500], B:[80,100,150,250,300]};
+function fsetOf(a){
+  const F4 = Math.max(3300, a.F[2]+600), F5 = Math.max(4200, F4+800);
+  return {F:[a.F[0],a.F[1],a.F[2],F4,F5], B:[a.B[0],a.B[1],a.B[2],250,300]};
 }
 function blendSets(sets, w){
   const F=[0,0,0,0,0], B=[0,0,0,0,0];
   sets.forEach((s,k)=>{ for (let i=0;i<5;i++){ F[i] += w[k]*Math.log(s.F[i]); B[i] += w[k]*s.B[i]; } });
   return {F:F.map(Math.exp), B};
 }
-// Cascade of two-pole resonators, gain 1 at 0 Hz.
 function envMag(f, set){
   let g = 1; const w = 2*Math.PI*f;
   for (let i=0;i<5;i++){
@@ -254,45 +502,53 @@ function envMag(f, set){
   }
   return g;
 }
-const numH = () => Math.min(MAXH, Math.floor(FMAX / S.f0));
-function ampsFor(set){ const H=numH(), a=[]; for (let n=1;n<=H;n++) a.push(envMag(n*S.f0, set) / n); return a; }
-function peakFormants(a){
+function envDB(a, f){
+  const h = a.hdb, x = f/a.f0 - 1;
+  if (x <= 0) return h[0];
+  const i = Math.floor(x);
+  if (i >= h.length-1){ const fl = h.length*a.f0; return h[h.length-1] - 12*Math.log2(f/fl); }
+  const t = x-i; return h[i]*(1-t) + h[i+1]*t;
+}
+const numH = f0 => Math.min(MAXH, Math.floor(FMAX / f0));
+function peakFormants(a, f0){
   let i1=-1, i2=-1;
-  a.forEach((v,i)=>{ const f=(i+1)*S.f0; if (f>=200 && f<=1000 && (i1<0 || v>a[i1])) i1=i; });
-  const F1 = i1>=0 ? (i1+1)*S.f0 : 500, lo = Math.max(F1+250, 650);
-  a.forEach((v,i)=>{ const f=(i+1)*S.f0; if (f>=lo && f<=3000 && (i2<0 || v>a[i2])) i2=i; });
-  return [F1, i2>=0 ? (i2+1)*S.f0 : 1500];
+  a.forEach((v,i)=>{ const f=(i+1)*f0; if (f>=200 && f<=1000 && (i1<0 || v>a[i1])) i1=i; });
+  const F1 = i1>=0 ? (i1+1)*f0 : 500, lo = Math.max(F1+250, 650);
+  a.forEach((v,i)=>{ const f=(i+1)*f0; if (f>=lo && f<=3000 && (i2<0 || v>a[i2])) i2=i; });
+  return [F1, i2>=0 ? (i2+1)*f0 : 1500];
 }
 
-let cur = {w:[], amps:[], set:null, F:[], est:false};
+let cur = {none:true, items:[], amps:[], F:[], f0:140};
 function compute(){
-  const w = weights(S.p);
-  const sets = S.corners.map(formantSet);
-  let amps, set = blendSets(sets, w), F, est = false;
-  if (S.mode === 'formant'){
-    amps = ampsFor(set); F = set.F.slice(0,3);
+  if (!S.els.length || !S.p){ cur = {none:true, items:[], amps:[], F:[], f0:cur.f0 || 140}; return; }
+  const items = contribs(S.p), C = [];
+  items.forEach(it => it.subs.forEach(([f,u]) => { if (it.w*u > 1e-5) C.push([f, it.w*u]); }));
+  let tw = 0; C.forEach(c => tw += c[1]); C.forEach(c => c[1] /= tw);
+  let lf = 0, lev = 0; C.forEach(([f,w]) => { lf += w*Math.log(f.f0); lev += w*f.lev; });
+  const f0rec = Math.exp(lf), f0 = S.pitchMode === 'rec' ? Math.min(PMAX, Math.max(PMIN, f0rec)) : S.fixedF0;
+  let amps, set = null, F, est = false;
+  if (S.blend === 'formant'){
+    set = blendSets(C.map(c => fsetOf(c[0])), C.map(c => c[1]));
+    amps = []; for (let n=1;n<=numH(f0);n++) amps.push(envMag(n*f0, set)/n);
+    F = set.F.slice(0,3);
   } else {
-    const per = sets.map(ampsFor), H = numH();
     amps = [];
-    for (let n=0;n<H;n++){ let db=0; per.forEach((a,k)=> db += w[k]*20*Math.log10(Math.max(a[n],1e-7))); amps.push(10**(db/20)); }
-    F = peakFormants(amps); est = true;
+    for (let n=1;n<=numH(f0);n++){ let db=0; C.forEach(([fr,w]) => db += w*envDB(fr, n*f0)); amps.push(10**(db/20)); }
+    F = peakFormants(amps, f0); est = true;
   }
   let ss=0; amps.forEach(a=>ss+=a*a/2);
-  const k = 0.2 / Math.sqrt(ss); amps = amps.map(a=>a*k);
-  cur = {w, amps, set, F, est, norm:k};
+  const g = S.follow ? Math.min(1, Math.max(0.02, 10**((lev - levRef)/20))) : 1;
+  const norm = 0.2*g / Math.sqrt(ss); amps = amps.map(a=>a*norm);
+  cur = {none:false, items, C, f0, f0rec, set, amps, F, est, norm, lev, g};
 }
-function nearest(F){
-  let best=null, bd=Infinity;
-  for (const key of KEYS){
-    const t = S.voice==='w' ? VOW[key].w : VOW[key].m;
-    const d = Math.log(F[0]/t[0])**2 + 0.6*Math.log(F[1]/t[1])**2;
-    if (d<bd){bd=d; best=key;}
-  }
+function nearestStd(F, f0){
+  const col = f0 > 165 ? 'w' : 'm'; let best=null, bd=Infinity;
+  for (const key in VOW){ const t = VOW[key][col]; const d = Math.log(F[0]/t[0])**2 + 0.6*Math.log(F[1]/t[1])**2; if (d<bd){bd=d; best=key;} }
   return best;
 }
 
-// ---------- Audio: one sine oscillator per harmonic ----------
-let ac=null, master, oscs=[], gains=[], vibG=[], lfo;
+// ---------- Audio ----------
+let ac=null, master, oscs=[], gains=[], vibG=[], lfo, origSrc=null;
 const VIB_CENTS = 18;
 function ensureAudio(){
   if (ac){ if (ac.state==='suspended') ac.resume(); return; }
@@ -303,45 +559,262 @@ function ensureAudio(){
   master.connect(comp); comp.connect(ac.destination);
   lfo = ac.createOscillator(); lfo.frequency.value = 5.2; lfo.start();
   for (let n=1;n<=MAXH;n++){
-    const o = ac.createOscillator(); o.frequency.value = n*S.f0;
+    const o = ac.createOscillator(); o.frequency.value = n*140;
     const g = ac.createGain(); g.gain.value = 0;
     const vg = ac.createGain(); vg.gain.value = 0;
     lfo.connect(vg); vg.connect(o.frequency); o.connect(g); g.connect(master); o.start();
     oscs.push(o); gains.push(g); vibG.push(vg);
   }
-  pushAudio(true);
+  pushAudio();
 }
-function pushAudio(all){
+function pushAudio(){
   if (!ac) return;
-  const t = ac.currentTime, nyq = ac.sampleRate/2, k = 2**(VIB_CENTS/1200) - 1;
+  const t = ac.currentTime, nyq = ac.sampleRate/2, k = 2**(VIB_CENTS/1200) - 1, f0 = cur.f0 || 140;
   for (let i=0;i<MAXH;i++){
-    const n=i+1, f=n*S.f0, a = (i<cur.amps.length && f<nyq) ? cur.amps[i] : 0;
-    gains[i].gain.setTargetAtTime(a, t, 0.025);
-    if (all){
-      oscs[i].frequency.setTargetAtTime(f, t, 0.03);
-      vibG[i].gain.setTargetAtTime(S.vib ? f*k : 0, t, 0.05);
-    }
+    const f = (i+1)*f0, a = (!cur.none && i<cur.amps.length && f<nyq) ? cur.amps[i] : 0;
+    gains[i].gain.setTargetAtTime(a, t, 0.02);
+    if (f < nyq) oscs[i].frequency.setTargetAtTime(f, t, 0.02);
+    vibG[i].gain.setTargetAtTime(S.vib ? f*k : 0, t, 0.05);
   }
   gate();
 }
+function sounding(){ return !S.cap && !cur.none && (S.trace || S.listenHeld || (S.hoverOn && (S.hover || S.kbd))); }
 function gate(){
   if (!ac) return;
-  const open = S.playing || S.held;
+  const open = sounding();
   master.gain.setTargetAtTime(open ? S.vol : 0, ac.currentTime, open ? 0.015 : 0.05);
-  drawMap();
+}
+function playBuffer(f32){
+  ensureAudio();
+  try { origSrc && origSrc.stop(); } catch(e){}
+  if (!f32 || !f32.length) return null;
+  const buf = ac.createBuffer(1, f32.length, AFS); buf.copyToChannel(f32, 0);
+  const src = ac.createBufferSource(), g = ac.createGain(), t = ac.currentTime, d = buf.duration;
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(S.vol*0.8, t+0.02);
+  g.gain.setValueAtTime(S.vol*0.8, Math.max(t+0.02, t+d-0.05)); g.gain.linearRampToValueAtTime(0, t+d);
+  src.buffer = buf; src.connect(g); g.connect(ac.destination); src.start(); origSrc = src;
+  return src;
+}
+
+// ---------- Getting sound in ----------
+async function toAFS(x, sr){
+  if (sr === AFS) return x;
+  try {
+    const len = Math.ceil(x.length*AFS/sr), oc = new OfflineAudioContext(1, len, AFS);
+    const b = oc.createBuffer(1, x.length, sr); b.copyToChannel(x, 0);
+    const s = oc.createBufferSource(); s.buffer = b; s.connect(oc.destination); s.start();
+    const out = await oc.startRendering(); return out.getChannelData(0).slice();
+  } catch(e){
+    const r = sr/AFS, len = Math.floor(x.length/r), y = new Float32Array(len), half = Math.max(1, Math.round(r/2));
+    for (let i=0;i<len;i++){ const c = Math.round(i*r); let s=0, n=0; for (let j=c-half;j<=c+half;j++) if (j>=0 && j<x.length){ s+=x[j]; n++; } y[i] = s/n; }
+    return y;
+  }
+}
+
+let MIC = null, micLevel = 0;
+async function enableMic(){
+  ensureAudio();
+  if (MIC) return true;
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){ S.mic = 'blocked'; renderSrc(); return false; }
+  S.mic = 'asking'; renderSrc();
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false, noiseSuppression:false, autoGainControl:false}});
+    const src = ac.createMediaStreamSource(stream), sp = ac.createScriptProcessor(1024, 1, 1), z = ac.createGain();
+    z.gain.value = 0;
+    sp.onaudioprocess = ev => {
+      const d = ev.inputBuffer.getChannelData(0); let s = 0; for (let i=0;i<d.length;i++) s += d[i]*d[i];
+      micLevel = Math.sqrt(s/d.length);
+      if (S.cap && S.cap.kind === 'mic'){ S.cap.chunks.push(new Float32Array(d)); S.cap.level = micLevel; }
+    };
+    src.connect(sp); sp.connect(z); z.connect(ac.destination);
+    MIC = {stream, src, sp, z}; S.mic = 'on'; renderSrc(); meterLoop();
+    return true;
+  } catch(e){ S.mic = 'blocked'; renderSrc(); return false; }
+}
+function disableMic(){
+  if (!MIC) return;
+  try { MIC.src.disconnect(); MIC.sp.disconnect(); MIC.z.disconnect(); } catch(e){}
+  MIC.stream.getTracks().forEach(t => t.stop()); MIC = null; S.mic = 'off'; micLevel = 0; renderSrc();
+}
+function meterLoop(){
+  if (!MIC) return;
+  const m = document.querySelector('#srcline .lvl i'); if (m) m.style.width = Math.min(100, micLevel*400).toFixed(0)+'%';
+  requestAnimationFrame(meterLoop);
+}
+
+const fileIn = document.getElementById('file');
+fileIn.addEventListener('change', async () => {
+  const f = fileIn.files && fileIn.files[0]; fileIn.value = '';
+  if (!f) return;
+  ensureAudio(); say('info', 'Reading ' + f.name + '…');
+  try {
+    const buf = await ac.decodeAudioData(await f.arrayBuffer());
+    const x = new Float32Array(buf.length);
+    for (let c=0;c<buf.numberOfChannels;c++){ const d = buf.getChannelData(c); for (let i=0;i<d.length;i++) x[i] += d[i]/buf.numberOfChannels; }
+    S.clip = await toAFS(x, buf.sampleRate); S.clipName = f.name;
+    say('ok', `${f.name} is loaded. Press on the space to play it from the start. Hold still for a point, or drag for a line.`);
+    renderSrc();
+  } catch(e){ say('warn', "This browser can't open that file. Try a WAV or MP3."); }
+});
+
+// ---------- Capturing a point or line ----------
+function clipLevelAt(t){
+  const c = Math.round(t*AFS), x = S.clip; let s=0, n=0;
+  for (let j=c-256;j<c+256;j++) if (j>=0 && j<x.length){ s+=x[j]*x[j]; n++; }
+  return n ? Math.sqrt(s/n) : 0;
+}
+async function startCapture(pos){
+  if (S.trace) stopTrace();
+  if (S.els.length >= MAXEL){ say('warn', `You've placed ${MAXEL} sounds, the most this page holds. Delete one to add another.`); return; }
+  if (S.source === 'mic'){
+    if (S.mic !== 'on'){
+      const ok = await enableMic();
+      if (ok) say('ok', 'The microphone is on. Press and hold again while you make a sound.');
+      return;
+    }
+    S.cap = {kind:'mic', chunks:[], level:0, t0:performance.now(), path:[{x:pos.x, y:pos.y, t:0, l:0}]};
+  } else {
+    if (!S.clip){ say('warn', 'Load an audio file first, or switch the source to Microphone.'); return; }
+    const src = playBuffer(S.clip);
+    S.cap = {kind:'file', src, level:0, t0:performance.now(), path:[{x:pos.x, y:pos.y, t:0, l:0}]};
+  }
+  const limit = S.source === 'mic' ? MAXCAP : Math.min(MAXCAP, S.clip.length/AFS);
+  S.cap.timer = setTimeout(finishCapture, limit*1000);
+  hideSay(); gate(); capLoop();
+}
+function capLoop(){
+  if (!S.cap) return;
+  const t = (performance.now() - S.cap.t0)/1000;
+  if (S.cap.kind === 'file') S.cap.level = clipLevelAt(t);
+  draw(); requestAnimationFrame(capLoop);
+}
+function addCapPoint(pos){
+  const c = S.cap, t = (performance.now() - c.t0)/1000, last = c.path[c.path.length-1];
+  if (Math.hypot(pos.x-last.x, pos.y-last.y) < 0.0015 && t - last.t < 0.05) return;
+  c.path.push({x:pos.x, y:pos.y, t, l:c.level});
+}
+const LIVE_THR = 0.01;
+async function finishCapture(){
+  const c = S.cap; if (!c) return;
+  S.cap = null; clearTimeout(c.timer);
+  const tEnd = (performance.now() - c.t0)/1000, last = c.path[c.path.length-1];
+  c.path.push({x:last.x, y:last.y, t:tEnd, l:c.level});
+  let x, sr;
+  if (c.kind === 'mic'){
+    let n = 0; c.chunks.forEach(k => n += k.length);
+    x = new Float32Array(n); let o = 0; c.chunks.forEach(k => { x.set(k, o); o += k.length; });
+    sr = ac.sampleRate;
+  } else {
+    try { c.src && c.src.stop(); } catch(e){}
+    x = S.clip.slice(0, Math.min(S.clip.length, Math.round(tEnd*AFS))); sr = AFS;
+  }
+  gate(); draw();
+  say('info', 'Measuring harmonics…');
+  try {
+    const y = await toAFS(x, sr);
+    const tr = analyzeTrack(y);
+    // keep only the part of the gesture made while the sound was heard
+    const P = c.path, inT = [];
+    const at = t => { for (let i=0;i<P.length-1;i++) if (t <= P[i+1].t){ const a=P[i], b=P[i+1], u = b.t>a.t ? (t-a.t)/(b.t-a.t) : 1; return {x:a.x+u*(b.x-a.x), y:a.y+u*(b.y-a.y), t}; } const z=P[P.length-1]; return {x:z.x, y:z.y, t}; };
+    inT.push(at(tr.ta));
+    P.forEach(q => { if (q.t > tr.ta && q.t < tr.tb) inT.push(q); });
+    inT.push(at(tr.tb));
+    let span = 0; inT.forEach(q => span = Math.max(span, Math.hypot(q.x-inT[0].x, q.y-inT[0].y)));
+    let el;
+    if (span < 0.015){
+      let frame, seg;
+      try { const r = analyzeSignal(y); frame = r.frame; seg = r.seg; }
+      catch(e){ let bi = 0; tr.frames.forEach((f,i) => { if (f.lev > tr.frames[bi].lev) bi = i; }); frame = tr.frames[bi]; seg = tr.seg; }
+      let mx = 0, my = 0; inT.forEach(q => { mx += q.x; my += q.y; });
+      const n = S.els.filter(e => e.type==='point').length + 1;
+      el = {type:'point', name:'Point '+n, x:mx/inT.length, y:my/inT.length, frames:[frame], seg};
+    } else {
+      const pts = inT.map(q => [q.x, q.y, Math.max(0, q.t - tr.ta)]);
+      const n = S.els.filter(e => e.type==='line').length + 1;
+      el = {type:'line', name:'Line '+n, pts, frames:tr.frames, seg:tr.seg, dur:pts[pts.length-1][2]};
+    }
+    el.id = S.nextId++; el.color = SLOT[S.nextColor++ % SLOT.length];
+    S.els.push(el); recomputeLevRef(); fieldDirty = true;
+    const f0 = el.frames[0].f0;
+    say('ok', el.type === 'point'
+      ? `Placed ${el.name}: ${Math.round(f0)} Hz, sounds like ${nearestStd(el.frames[0].F, f0)}.`
+      : `Drew ${el.name}: ${el.dur.toFixed(1)} s of sound along the line.`);
+    buildList(); update(); save();
+  } catch(e){
+    say('warn', (e.user ? e.message : "Couldn't measure that sound.") + ' Nothing was placed.');
+    draw();
+  }
+}
+
+// ---------- Trace a line ----------
+function traceLine(el){
+  ensureAudio(); stopTrace();
+  S.trace = {el, t0:performance.now()};
+  setTimeout(() => document.querySelectorAll(`[data-trace="${el.id}"]`).forEach(b => b.classList.add('on')), 0);
+  traceLoop();
+}
+function traceLoop(){
+  const tr = S.trace; if (!tr) return;
+  const t = (performance.now() - tr.t0)/1000;
+  if (t > tr.el.dur){ stopTrace(); return; }
+  S.p = posAt(tr.el, t); update();
+  requestAnimationFrame(traceLoop);
+}
+function stopTrace(){
+  if (!S.trace) return;
+  S.trace = null; document.querySelectorAll('[data-trace].on').forEach(b => b.classList.remove('on')); gate(); draw();
+}
+
+// ---------- Saving in this browser ----------
+const LS = 'vowel-blend-map-v3';
+function enc(f32){
+  const i16 = new Int16Array(f32.length); for (let i=0;i<f32.length;i++) i16[i] = Math.max(-1, Math.min(1, f32[i]))*32767;
+  const u8 = new Uint8Array(i16.buffer); let s = '';
+  for (let i=0;i<u8.length;i+=0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i+0x8000));
+  return btoa(s);
+}
+function dec(b64){
+  const s = atob(b64), u8 = new Uint8Array(s.length); for (let i=0;i<s.length;i++) u8[i] = s.charCodeAt(i);
+  const i16 = new Int16Array(u8.buffer), f = new Float32Array(i16.length); for (let i=0;i<i16.length;i++) f[i] = i16[i]/32767;
+  return f;
+}
+const r1 = v => Math.round(v*10)/10, r4 = v => Math.round(v*1e4)/1e4;
+let saveT = 0;
+function save(){
+  clearTimeout(saveT);
+  saveT = setTimeout(() => {
+    const pack = audio => JSON.stringify({
+      nextId:S.nextId, nextColor:S.nextColor, blend:S.blend, pitchMode:S.pitchMode, fixedF0:S.fixedF0, reach:S.reach, follow:S.follow,
+      els:S.els.map(e => ({id:e.id, type:e.type, name:e.name, color:e.color, x:e.x, y:e.y, dur:e.dur,
+        pts:e.pts ? e.pts.map(q => [r4(q[0]), r4(q[1]), Math.round(q[2]*1000)/1000]) : undefined,
+        frames:e.frames.map(f => ({f0:r1(f.f0), F:f.F.map(Math.round), B:f.B.map(Math.round), lev:r1(f.lev), hdb:f.hdb.map(r1)})),
+        seg: audio ? enc(e.seg) : null}))
+    });
+    try { localStorage.setItem(LS, pack(true)); }
+    catch(e){ try { localStorage.setItem(LS, pack(false)); } catch(e2){} }
+  }, 400);
+}
+function load(){
+  try {
+    const d = JSON.parse(localStorage.getItem(LS) || 'null'); if (!d) return;
+    S.nextId = d.nextId || 1; S.nextColor = d.nextColor || 0;
+    S.blend = d.blend === 'harm' ? 'harm' : 'formant'; S.pitchMode = d.pitchMode === 'fixed' ? 'fixed' : 'rec';
+    S.fixedF0 = d.fixedF0 || 140; S.reach = d.reach || 3; S.follow = d.follow !== false;
+    S.els = (d.els || []).filter(e => e.frames && e.frames.length).map(e => ({...e, seg: e.seg ? dec(e.seg) : new Float32Array(0)}));
+  } catch(e){ S.els = []; }
 }
 
 // ---------- Theme ----------
 let T = {};
 function readTheme(){
   const cs = getComputedStyle(document.documentElement);
-  for (const k of ['card','ink','muted','line','accent','accent-ink','grid','f-display','f-body','f-mono']) T[k] = cs.getPropertyValue('--'+k).trim();
-  T.dark = cs.colorScheme === 'dark' || matchMedia('(prefers-color-scheme: dark)').matches && document.documentElement.dataset.theme !== 'light';
-  if (document.documentElement.dataset.theme === 'dark') T.dark = true;
+  for (const k of ['card','ink','muted','line','accent','grid','dots','paper','rec','f-display','f-body','f-mono']) T[k] = cs.getPropertyValue('--'+k).trim();
+  const th = document.documentElement.dataset.theme;
+  T.dark = th === 'dark' || (th !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
 }
 
-// ---------- Canvas helpers ----------
-const mapC = document.getElementById('map'), harmC = document.getElementById('harm'), waveC = document.getElementById('wave');
+// ---------- Drawing ----------
+const spaceC = document.getElementById('space'), harmC = document.getElementById('harm'), waveC = document.getElementById('wave');
 function fit(c){
   const r = c.getBoundingClientRect(), d = window.devicePixelRatio || 1;
   const w = Math.max(1, Math.round(r.width*d)), h = Math.max(1, Math.round(r.height*d));
@@ -349,115 +822,146 @@ function fit(c){
   const x = c.getContext('2d'); x.setTransform(d,0,0,d,0,0); return {x, w:r.width, h:r.height};
 }
 function hexRGB(h){ const v=parseInt(h.slice(1),16); return [v>>16&255, v>>8&255, v&255]; }
+let SW = 1;
+const px = p => ({x:p.x*SW, y:p.y*SW});
 
-let geo = {cx:0, cy:0, R:1};
-function layoutMap(w,h){
-  const R = Math.min(w,h) * 0.335;
-  let lo=Infinity, hi=-Infinity; V.forEach(v=>{lo=Math.min(lo,v.y); hi=Math.max(hi,v.y);});
-  geo = {cx:w/2, cy:h/2 - (lo+hi)/2*R, R};
-}
-const toPx = p => ({x: geo.cx + p.x*geo.R, y: geo.cy + p.y*geo.R});
-const fromPx = (x,y) => ({x:(x-geo.cx)/geo.R, y:(y-geo.cy)/geo.R});
-
-// Weight field: each pixel tinted by the blend of corner colours at that spot.
-let field = null, fieldKey = '';
+let field = null, fieldDirty = true;
 function buildField(){
-  const key = S.n + '';
-  if (field && fieldKey === key) return;
-  const N = 96, c = document.createElement('canvas'); c.width = c.height = N;
-  const x = c.getContext('2d'), img = x.createImageData(N,N), cols = SLOT.map(hexRGB);
-  for (let j=0;j<N;j++) for (let i=0;i<N;i++){
-    const p = {x: -1 + 2*(i+.5)/N, y: -1 + 2*(j+.5)/N}, o = (j*N+i)*4;
-    if (!inside(clampSoft(p))) continue;
-    const w = weights(clampToPoly(p)); let r=0,g=0,b=0;
-    w.forEach((wi,k)=>{ r+=wi*cols[k][0]; g+=wi*cols[k][1]; b+=wi*cols[k][2]; });
-    img.data[o]=r; img.data[o+1]=g; img.data[o+2]=b; img.data[o+3]=255;
+  if (!fieldDirty) return; fieldDirty = false;
+  if (!S.els.length){ field = null; return; }
+  const NX = 64, NY = 48, c = document.createElement('canvas'); c.width = NX; c.height = NY;
+  const x = c.getContext('2d'), img = x.createImageData(NX, NY);
+  const cols = new Map(S.els.map(e => [e.id, hexRGB(e.color)]));
+  for (let j=0;j<NY;j++) for (let i=0;i<NX;i++){
+    const items = contribs({x:(i+.5)/NX, y:(j+.5)/NY*ASPECT}); let r=0,g=0,b=0;
+    items.forEach(it => { const k = cols.get(it.el.id); r+=it.w*k[0]; g+=it.w*k[1]; b+=it.w*k[2]; });
+    const o = (j*NX+i)*4; img.data[o]=r; img.data[o+1]=g; img.data[o+2]=b; img.data[o+3]=255;
   }
-  x.putImageData(img,0,0); field = c; fieldKey = key;
+  x.putImageData(img, 0, 0); field = c;
 }
-function clampSoft(p){ return {x:p.x*0.97, y:p.y*0.97}; }
+const levNorm = lev => Math.max(0, Math.min(1, (lev - levRef + 36)/36));
+const short = s => s.length > 14 ? s.slice(0, 13) + '…' : s;
 
-function polyPath(x){
-  x.beginPath(); V.forEach((v,i)=>{ const q=toPx(v); i? x.lineTo(q.x,q.y) : x.moveTo(q.x,q.y); }); x.closePath();
-}
-
-function drawMap(){
-  const {x,w,h} = fit(mapC); layoutMap(w,h); buildField();
+function draw(){
+  const {x, w, h} = fit(spaceC); SW = w;
   x.clearRect(0,0,w,h);
-  const open = S.playing || S.held;
-  // field
-  x.save(); polyPath(x); x.clip();
-  x.globalAlpha = T.dark ? 0.26 : 0.2; x.imageSmoothingEnabled = true;
-  x.drawImage(field, geo.cx-geo.R, geo.cy-geo.R, 2*geo.R, 2*geo.R);
-  x.restore();
-  // pairwise lines (all pairs), edges solid
-  x.lineWidth = 1;
-  for (let i=0;i<V.length;i++) for (let j=i+1;j<V.length;j++){
-    const edge = (j===i+1) || (i===0 && j===V.length-1);
-    if (edge) continue;
-    const a=toPx(V[i]), b=toPx(V[j]);
-    x.strokeStyle = T.line; x.setLineDash([3,5]); x.beginPath(); x.moveTo(a.x,a.y); x.lineTo(b.x,b.y); x.stroke();
+  // dot grid
+  x.fillStyle = T.dots;
+  for (let gx=0.05; gx<1; gx+=0.05) for (let gy=0.05; gy<ASPECT; gy+=0.05){ x.beginPath(); x.arc(gx*w, gy*w, 1.1, 0, 7); x.fill(); }
+  buildField();
+  if (field){ x.globalAlpha = T.dark ? 0.22 : 0.16; x.imageSmoothingEnabled = true; x.drawImage(field, 0, 0, w, h); x.globalAlpha = 1; }
+
+  // lines
+  for (const el of S.els){
+    if (el.type !== 'line') continue;
+    const P = el.pts; x.strokeStyle = el.color; x.lineCap = 'round'; x.lineJoin = 'round';
+    for (let i=0;i<P.length-1;i++){
+      const a = px({x:P[i][0], y:P[i][1]}), b = px({x:P[i+1][0], y:P[i+1][1]});
+      const f = framesAt(el, (P[i][2]+P[i+1][2])/2)[0][0];
+      x.lineWidth = 2 + 6*levNorm(f.lev);
+      x.beginPath(); x.moveTo(a.x,a.y); x.lineTo(b.x,b.y); x.stroke();
+    }
+    const s = px({x:P[0][0], y:P[0][1]}), e = px({x:P[P.length-1][0], y:P[P.length-1][1]});
+    x.fillStyle = el.color; x.strokeStyle = T.card; x.lineWidth = 2;
+    x.beginPath(); x.arc(s.x, s.y, 5, 0, 7); x.fill(); x.stroke();
+    // arrowhead at the end
+    let k = P.length-2; while (k > 0 && Math.hypot(P[k][0]-P[P.length-1][0], P[k][1]-P[P.length-1][1]) < 0.01) k--;
+    const pk = px({x:P[Math.max(0,k)][0], y:P[Math.max(0,k)][1]}), ang = Math.atan2(e.y-pk.y, e.x-pk.x);
+    x.fillStyle = el.color; x.beginPath();
+    x.moveTo(e.x + 9*Math.cos(ang), e.y + 9*Math.sin(ang));
+    x.lineTo(e.x + 7*Math.cos(ang+2.4), e.y + 7*Math.sin(ang+2.4));
+    x.lineTo(e.x + 7*Math.cos(ang-2.4), e.y + 7*Math.sin(ang-2.4)); x.closePath(); x.fill();
+    // label just behind the start, away from the direction the line heads
+    let j = 1; while (j < P.length-1 && Math.hypot(P[j][0]-P[0][0], P[j][1]-P[0][1]) < 0.03) j++;
+    const q1 = px({x:P[j][0], y:P[j][1]}), dl = Math.hypot(q1.x-s.x, q1.y-s.y) || 1, ux = (q1.x-s.x)/dl, uy = (q1.y-s.y)/dl;
+    const lx = s.x - ux*12, ly = s.y - uy*12;
+    x.fillStyle = T.ink; x.font = `700 15px ${T['f-display']}`;
+    x.textAlign = ux > 0.3 ? 'right' : ux < -0.3 ? 'left' : 'center';
+    x.textBaseline = uy > 0.3 ? 'bottom' : uy < -0.3 ? 'top' : 'middle';
+    x.fillText(short(el.name), Math.min(w-60, Math.max(60, lx)), Math.min(h-10, Math.max(12, ly)));
   }
-  x.setLineDash([]); x.strokeStyle = T.ink; x.lineWidth = 1.5; polyPath(x); x.stroke();
-  // halfway rings + centre
-  x.lineWidth = 1.2; x.strokeStyle = T.muted;
-  for (let i=0;i<V.length;i++){
-    const a=V[i], b=V[(i+1)%V.length], m=toPx({x:(a.x+b.x)/2, y:(a.y+b.y)/2});
-    x.fillStyle = T.card; x.beginPath(); x.arc(m.x,m.y,4.5,0,7); x.fill(); x.stroke();
+  // points
+  for (const el of S.els){
+    if (el.type !== 'point') continue;
+    const q = px(el), r = 6 + 4*levNorm(el.frames[0].lev);
+    x.fillStyle = el.color; x.strokeStyle = T.card; x.lineWidth = 2.5;
+    x.beginPath(); x.arc(q.x, q.y, r, 0, 7); x.fill(); x.stroke();
+    x.fillStyle = T.ink; x.font = `700 15px ${T['f-display']}`; x.textBaseline = 'middle';
+    const tw = x.measureText(short(el.name)).width, right = q.x + r + 6 + tw < w - 4;
+    x.textAlign = right ? 'left' : 'right';
+    x.fillText(short(el.name), right ? q.x + r + 6 : q.x - r - 6, q.y);
   }
-  const c0 = toPx({x:0,y:0}); x.beginPath(); x.moveTo(c0.x-6,c0.y); x.lineTo(c0.x+6,c0.y); x.moveTo(c0.x,c0.y-6); x.lineTo(c0.x,c0.y+6); x.stroke();
-  // weight lines
-  const P = toPx(S.p);
-  cur.w.forEach((wi,k)=>{
-    if (wi < 0.004) return; const v = toPx(V[k]);
-    x.globalAlpha = 0.25 + 0.65*wi; x.strokeStyle = SLOT[k]; x.lineWidth = 1 + 7*wi; x.lineCap='round';
-    x.beginPath(); x.moveTo(P.x,P.y); x.lineTo(v.x,v.y); x.stroke();
-  });
-  x.globalAlpha = 1;
-  // corners + labels
-  V.forEach((v,k)=>{
-    const q = toPx(v), key = S.corners[k];
-    x.fillStyle = SLOT[k]; x.strokeStyle = T.card; x.lineWidth = 2.5;
-    x.beginPath(); x.arc(q.x,q.y,7 + 5*cur.w[k],0,7); x.fill(); x.stroke();
-    const L = {x: geo.cx + v.x*(geo.R+34), y: geo.cy + v.y*(geo.R+30)};
-    x.textAlign = 'center'; x.textBaseline = 'middle';
-    x.fillStyle = T.ink; x.font = `700 28px ${T['f-display']}`; x.fillText(key, L.x, L.y - 7);
-    x.fillStyle = T.muted; x.font = `13px ${T['f-body']}`;
-    x.fillText(`"${VOW[key].say}" · ${VOW[key].word}`, L.x, L.y + 15);
-  });
-  // the point
-  if (open){ x.strokeStyle = T.accent; x.globalAlpha = 0.35; x.lineWidth = 6; x.beginPath(); x.arc(P.x,P.y,17,0,7); x.stroke(); x.globalAlpha = 1; }
-  x.fillStyle = T.accent; x.strokeStyle = T.card; x.lineWidth = 3;
-  x.beginPath(); x.arc(P.x,P.y,10,0,7); x.fill(); x.stroke();
+  // pull of each sound on the listening point
+  const live = sounding() || S.hover || S.kbd;
+  if (!cur.none && S.p && live && !S.cap){
+    const P = px(S.p);
+    cur.items.forEach(it => {
+      if (it.w < 0.02) return; const a = px(it.at);
+      x.globalAlpha = 0.2 + 0.6*it.w; x.strokeStyle = it.el.color; x.lineWidth = 1 + 5*it.w; x.lineCap = 'round';
+      x.setLineDash([2,5]); x.beginPath(); x.moveTo(P.x,P.y); x.lineTo(a.x,a.y); x.stroke(); x.setLineDash([]);
+    });
+    x.globalAlpha = 1;
+  }
+  // gesture being recorded
+  if (S.cap){
+    const P = S.cap.path, t = (performance.now()-S.cap.t0)/1000;
+    x.lineCap = 'round';
+    for (let i=0;i<P.length-1;i++){
+      const a = px(P[i]), b = px(P[i+1]), heard = P[i+1].l > LIVE_THR;
+      x.strokeStyle = heard ? T.rec : T.muted; x.globalAlpha = heard ? 1 : 0.5; x.lineWidth = heard ? 4 : 1.5;
+      x.setLineDash(heard ? [] : [3,4]); x.beginPath(); x.moveTo(a.x,a.y); x.lineTo(b.x,b.y); x.stroke();
+    }
+    x.setLineDash([]); x.globalAlpha = 1;
+    const z = px(P[P.length-1]), lv = Math.min(1, S.cap.level*12);
+    x.strokeStyle = T.rec; x.lineWidth = 2; x.beginPath(); x.arc(z.x, z.y, 10 + 14*lv, 0, 7); x.stroke();
+    x.fillStyle = T.rec; x.beginPath(); x.arc(z.x, z.y, 6, 0, 7); x.fill();
+    x.font = `600 12px ${T['f-mono']}`; x.textAlign = 'left'; x.textBaseline = 'bottom';
+    x.fillText(`● ${t.toFixed(1)} s${S.cap.level > LIVE_THR ? '' : ' · no sound yet'}`, Math.min(w-150, z.x + 14), Math.max(14, z.y - 12));
+  }
+  // listening cursor
+  if (S.p && !S.cap && (live || S.trace)){
+    const P = px(S.p);
+    if (sounding()){ x.strokeStyle = T.accent; x.globalAlpha = 0.35; x.lineWidth = 6; x.beginPath(); x.arc(P.x,P.y,15,0,7); x.stroke(); x.globalAlpha = 1; }
+    x.fillStyle = T.accent; x.strokeStyle = T.card; x.lineWidth = 2.5; x.beginPath(); x.arc(P.x,P.y,7,0,7); x.fill(); x.stroke();
+  }
+  if (!S.els.length && !S.cap){
+    x.fillStyle = T.muted; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.font = `italic 20px ${T['f-display']}`; x.fillText('An empty space for your sounds', w/2, h/2 - 26);
+    x.font = `14px ${T['f-body']}`;
+    x.fillText('Press and hold while making a sound to place a point.', w/2, h/2 + 4);
+    x.fillText('Drag while making a sound to draw a line.', w/2, h/2 + 26);
+  }
 }
 
 function drawHarm(){
   const {x,w,h} = fit(harmC); x.clearRect(0,0,w,h);
   const L=34, R=8, Tp=18, B=22, pw=w-L-R, ph=h-Tp-B, DBMIN=-60;
   const fx = f => L + f/FMAX*pw, dy = db => Tp + (Math.max(DBMIN,Math.min(0,db))/DBMIN)*ph;
-  const amax = Math.max(...cur.amps);
   x.font = `11px ${T['f-mono']}`; x.textBaseline='middle';
   for (let db=0; db>=DBMIN; db-=20){
     x.strokeStyle = T.grid; x.lineWidth=1; x.beginPath(); x.moveTo(L,dy(db)); x.lineTo(L+pw,dy(db)); x.stroke();
     x.fillStyle = T.muted; x.textAlign='right'; x.fillText(db+'', L-6, dy(db));
   }
   x.textAlign='center'; x.textBaseline='top';
-  for (let f=0; f<=FMAX; f+=1000){ x.fillStyle=T.muted; x.fillText(f? (f/1000)+'k' : '0', fx(f), h-B+6); }
-  x.textAlign='left'; x.fillText('Hz', L+pw-14, h-B+6);
-  // envelope
-  if (!cur.est){
-    x.strokeStyle = T.muted; x.globalAlpha = 0.6; x.lineWidth = 1.2; x.setLineDash([4,3]); x.beginPath();
-    for (let i=0;i<=pw;i+=2){
-      const f = Math.max(20, i/pw*FMAX), a = envMag(f, cur.set) * S.f0/f * cur.norm;
-      const y = dy(20*Math.log10(a/amax)); i? x.lineTo(L+i,y) : x.moveTo(L+i,y);
-    }
-    x.stroke(); x.setLineDash([]); x.globalAlpha = 1;
+  for (let f=0; f<FMAX; f+=1000){ x.fillStyle=T.muted; x.fillText(f? (f/1000)+'k' : '0', fx(f), h-B+6); }
+  x.textAlign='right'; x.fillText('5 kHz', L+pw, h-B+6);
+  if (cur.none){
+    x.fillStyle = T.muted; x.font = `13px ${T['f-body']}`; x.textAlign='center'; x.textBaseline='middle';
+    x.fillText(S.els.length ? 'Hover over the space to listen' : 'Nothing to play yet', L+pw/2, Tp+ph/2); return;
   }
-  // bars
-  const bw = Math.max(2, Math.min(7, pw/(FMAX/S.f0)*0.45));
+  const amax = Math.max(...cur.amps), f0 = cur.f0;
+  x.strokeStyle = T.muted; x.globalAlpha = 0.6; x.lineWidth = 1.2; x.setLineDash([4,3]); x.beginPath();
+  for (let i=0;i<=pw;i+=2){
+    const f = Math.max(20, i/pw*FMAX);
+    let a;
+    if (S.blend === 'formant') a = envMag(f, cur.set) * f0/f * cur.norm;
+    else { let db=0; cur.C.forEach(([fr,wt]) => db += wt*envDB(fr, f)); a = 10**(db/20) * cur.norm; }
+    const y = dy(20*Math.log10(a/amax)); i? x.lineTo(L+i,y) : x.moveTo(L+i,y);
+  }
+  x.stroke(); x.setLineDash([]); x.globalAlpha = 1;
+  const bw = Math.max(2, Math.min(7, pw/(FMAX/f0)*0.45));
   x.fillStyle = T.accent;
-  cur.amps.forEach((a,i)=>{ const f=(i+1)*S.f0, X=fx(f), y=dy(20*Math.log10(a/amax)); x.fillRect(X-bw/2, y, bw, Tp+ph-y); });
-  // formant markers
+  cur.amps.forEach((a,i)=>{ const X=fx((i+1)*f0), y=dy(20*Math.log10(a/amax)); x.fillRect(X-bw/2, y, bw, Tp+ph-y); });
   x.font = `600 11px ${T['f-mono']}`; x.textAlign='center'; x.textBaseline='bottom';
   cur.F.slice(0, cur.est?2:3).forEach((F,i)=>{
     const X = fx(F); x.strokeStyle = T.ink; x.lineWidth=1; x.beginPath(); x.moveTo(X,Tp-2); x.lineTo(X,Tp+5); x.stroke();
@@ -467,138 +971,230 @@ function drawHarm(){
 
 function drawWave(){
   const {x,w,h} = fit(waveC); x.clearRect(0,0,w,h);
+  x.strokeStyle = T.grid; x.lineWidth=1; x.beginPath(); x.moveTo(0,h/2); x.lineTo(w,h/2); x.stroke();
+  if (cur.none) return;
   const N = 600, s = []; let mx = 1e-9;
   for (let i=0;i<N;i++){ const t = 3*i/N; let v=0; cur.amps.forEach((a,k)=> v += a*Math.sin(2*Math.PI*(k+1)*t)); s.push(v); mx = Math.max(mx, Math.abs(v)); }
-  x.strokeStyle = T.grid; x.lineWidth=1; x.beginPath(); x.moveTo(0,h/2); x.lineTo(w,h/2); x.stroke();
   for (let p=1;p<3;p++){ const X=w*p/3; x.setLineDash([2,4]); x.beginPath(); x.moveTo(X,4); x.lineTo(X,h-4); x.stroke(); }
   x.setLineDash([]);
   x.strokeStyle = T.ink; x.lineWidth = 1.6; x.beginPath();
   s.forEach((v,i)=>{ const X=i/(N-1)*w, Y=h/2 - v/mx*(h/2-8); i? x.lineTo(X,Y) : x.moveTo(X,Y); }); x.stroke();
   x.fillStyle = T.muted; x.font = `11px ${T['f-mono']}`; x.textAlign='right'; x.textBaseline='top';
-  x.fillText(`3 periods · ${(3000/S.f0).toFixed(1)} ms`, w-2, 2);
+  x.fillText(`3 periods · ${(3000/cur.f0).toFixed(1)} ms`, w-2, 2);
 }
 
 // ---------- Readouts ----------
 const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function noteName(f){
-  const names=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'], m = 69 + 12*Math.log2(f/440), r = Math.round(m);
+  const names=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'], r = Math.round(69 + 12*Math.log2(f/440));
   return names[(r%12+12)%12] + (Math.floor(r/12)-1);
 }
-function renderMix(){
-  const items = cur.w.map((w,k)=>({w,k})).filter(o=>o.w>=0.005).sort((a,b)=>b.w-a.w);
-  $('mix').innerHTML = items.map(o=>{
-    const key=S.corners[o.k];
-    return `<span class="chip"><span class="dot" style="background:${SLOT[o.k]}"></span>${key}<span class="pct">${Math.round(o.w*100)}%</span></span>`;
-  }).join('');
-  S.corners.forEach((key,k)=>{
-    const row = $('corners').children[k]; if (!row) return;
-    row.querySelector('.bar i').style.width = (cur.w[k]*100).toFixed(1)+'%';
-    row.querySelector('.p').textContent = Math.round(cur.w[k]*100)+'%';
+function renderReadouts(){
+  const wOf = new Map();
+  if (cur.none){
+    $('mix').innerHTML = `<span class="empty">${S.els.length ? 'Hover over the space to hear the blend here.' : 'Nothing placed yet.'}</span>`;
+    $('nearName').textContent = '—';
+    $('nearWord').textContent = S.els.length ? 'Hover over the space to listen' : 'Place a sound, then hover to hear it';
+    $('formants').innerHTML = ''; $('harmCap').textContent = '';
+  } else {
+    cur.items.forEach(it => wOf.set(it.el.id, it.w));
+    const top = [...cur.items].sort((a,b)=>b.w-a.w), shown = top.filter(it => it.w >= 0.01).slice(0, 6);
+    const rest = top.slice(shown.length).reduce((s,it)=>s+it.w, 0);
+    $('mix').innerHTML = shown.map(it => `<span class="chip"><span class="dot" style="background:${it.el.color}"></span>${esc(it.el.name)}<span class="pct">${Math.round(it.w*100)}%</span></span>`).join('')
+      + (rest >= 0.005 ? `<span class="empty">others ${Math.round(rest*100)}%</span>` : '');
+    const sk = nearestStd(cur.F, cur.f0);
+    $('nearName').textContent = top[0].el.name;
+    $('nearWord').innerHTML = `of your sounds · nearest standard vowel <i>${sk}</i>, "${VOW[sk].say}" as in <i>${VOW[sk].word}</i>`;
+    $('formants').innerHTML = cur.F.map((F,i)=>`<span>F${i+1}${cur.est?' ≈':''} <b>${Math.round(F)}</b> Hz</span>`).join('')
+      + `<span>pitch <b>${Math.round(cur.f0)}</b> Hz</span>` + (S.follow ? `<span>level <b>${Math.round(20*Math.log10(cur.g))}</b> dB</span>` : '');
+    $('harmCap').textContent = cur.est
+      ? `${cur.amps.length} harmonics of ${Math.round(cur.f0)} Hz. Each bar is the weighted average (in dB) of your recordings' harmonic levels at this spot. Dashed line: that blended curve.`
+      : `${cur.amps.length} harmonics of ${Math.round(cur.f0)} Hz. Dashed line: the vocal-tract shape built from the blended formants of your recordings at this spot.`;
+  }
+  S.els.forEach(el => {
+    const row = document.querySelector(`.erow[data-id="${el.id}"]`); if (!row) return;
+    const w = wOf.get(el.id) || 0;
+    row.querySelector('.bar i').style.width = (w*100).toFixed(1)+'%';
+    row.querySelector('.p').textContent = cur.none ? '' : Math.round(w*100)+'%';
   });
-  const nk = nearest(cur.F);
-  $('nearIpa').textContent = nk;
-  $('nearWord').innerHTML = `"${VOW[nk].say}" as in <i>${VOW[nk].word}</i>`;
-  const lab = cur.est ? 'peak' : '';
-  $('formants').innerHTML = cur.F.map((F,i)=>`<span>F${i+1}${lab?' ≈':''} <b>${Math.round(F)}</b> Hz</span>`).join('');
-  $('harmCap').textContent = cur.est
-    ? `${cur.amps.length} harmonics of ${Math.round(S.f0)} Hz. Each bar's level is the weighted average (in dB) of the corner vowels' levels.`
-    : `${cur.amps.length} harmonics of ${Math.round(S.f0)} Hz. Dashed line: the blended vocal-tract shape the harmonics are filtered through.`;
+  if (S.pitchMode === 'rec') $('pitchOut').textContent = cur.none ? 'follows your recordings' : `${Math.round(cur.f0)} Hz · ${noteName(cur.f0)}`;
 }
 
 let raf = 0;
-function update(audioAll){
-  compute(); pushAudio(!!audioAll);
-  if (!raf) raf = requestAnimationFrame(()=>{ raf=0; drawMap(); drawHarm(); drawWave(); renderMix(); });
+function update(){
+  compute(); pushAudio();
+  if (!raf) raf = requestAnimationFrame(()=>{ raf=0; draw(); drawHarm(); drawWave(); renderReadouts(); });
 }
 
-function buildCorners(){
-  const box = $('corners'); box.innerHTML = '';
-  S.corners.forEach((key,k)=>{
-    const row = document.createElement('div'); row.className='corner';
-    const opts = KEYS.map(v=>`<option value="${v}"${v===key?' selected':''}>${v}  "${VOW[v].say}" · ${VOW[v].word}</option>`).join('');
-    row.innerHTML = `<span class="sw" style="background:${SLOT[k]}"></span><select id="corner${k}" aria-label="Corner ${k+1} vowel">${opts}</select><span class="bar"><i style="background:${SLOT[k]}"></i></span><span class="p">0%</span>`;
-    row.querySelector('select').addEventListener('change', e=>{ S.corners[k] = e.target.value; update(); });
+// ---------- Status line, source line, hint ----------
+let sayT = 0;
+function say(kind, text){
+  const el = $('status'); el.className = 'status ' + kind; el.textContent = text; el.hidden = false;
+  clearTimeout(sayT); if (kind !== 'info') sayT = setTimeout(hideSay, 7000);
+}
+function hideSay(){ $('status').hidden = true; }
+function renderSrc(){
+  const el = $('srcline');
+  if (S.source === 'mic'){
+    if (S.mic === 'on') el.innerHTML = `<span><b>Microphone on</b></span><span class="lvl"><i></i></span><button class="btn" id="micOff">Turn off</button>`;
+    else if (S.mic === 'asking') el.innerHTML = '<span>Waiting for permission to use the microphone…</span>';
+    else if (S.mic === 'blocked') el.innerHTML = `<span>The microphone isn't available here. Pages opened inside Claude can't use it. Switch to <b>Audio file</b>, or save this page as a file and open it in Chrome, Safari or Firefox to record.</span><button class="btn" id="toFile">Use an audio file</button>`;
+    else el.innerHTML = `<span>Microphone off.</span><button class="btn" id="micOn">Turn on microphone</button>`;
+  } else {
+    el.innerHTML = S.clip
+      ? `<span><b>${esc(S.clipName)}</b> · ${(S.clip.length/AFS).toFixed(1)} s. Pressing on the space plays it from the start.</span><button class="btn" id="load">Load another</button>`
+      : `<span>No file loaded.</span><button class="btn" id="load">Load audio file</button>`;
+  }
+  const on = $('micOn'); on && on.addEventListener('click', () => enableMic());
+  const off = $('micOff'); off && off.addEventListener('click', disableMic);
+  const tf = $('toFile'); tf && tf.addEventListener('click', () => setSource('file'));
+  const ld = $('load'); ld && ld.addEventListener('click', () => fileIn.click());
+}
+function renderHint(){
+  $('hint').innerHTML = S.mode === 'record'
+    ? (S.source === 'mic'
+      ? '<b>Record mode.</b> Press and hold while you make a sound to place a point. Press and drag while you make a sound to draw a line; the start of the line holds the start of your sound and the end holds the end. Silence at either end is trimmed, and nothing is placed if no sound was heard. Hover anywhere to listen.'
+      : '<b>Record mode, audio file.</b> Press on the space and the file plays from the start. Hold still for a point, or drag for a line; whatever plays while you hold or drag becomes that point or line. Hover anywhere to listen.')
+    : '<b>Listen mode.</b> Press and drag anywhere to hear the blend at that spot. This works on touch screens too. Hovering also plays the sound when hover sound is on.';
+  spaceC.className = S.mode === 'record' ? 'rec' : 'listen';
+}
+
+// ---------- List of placed sounds ----------
+function describe(el){
+  const f = el.frames[0], z = el.frames[el.frames.length-1];
+  if (el.type === 'point') return `Point · ${Math.round(f.f0)} Hz · F1 ${Math.round(f.F[0])} · F2 ${Math.round(f.F[1])} · like ${nearestStd(f.F, f.f0)}`;
+  return `Line · ${el.dur.toFixed(1)} s · ${Math.round(f.f0)}→${Math.round(z.f0)} Hz · like ${nearestStd(f.F, f.f0)} → ${nearestStd(z.F, z.f0)}`;
+}
+function buildList(){
+  const box = $('elist'); box.innerHTML = '';
+  if (!S.els.length){ box.innerHTML = '<p class="empty-list">Nothing placed yet. Points and lines you record on the space appear here.</p>'; }
+  S.els.forEach(el => {
+    const row = document.createElement('div'); row.className = 'erow'; row.dataset.id = el.id;
+    row.innerHTML = `
+      <div class="etop">
+        <span class="sw ${el.type==='point'?'pt':'ln'}" style="background:${el.color}"></span>
+        <input class="ename" id="ename${el.id}" maxlength="18" value="${esc(el.name)}" aria-label="Name of ${el.type}">
+        <div class="ebtns">
+          <button class="btn" data-act="orig" ${el.seg && el.seg.length ? '' : 'disabled'}>▶ Original</button>
+          ${el.type==='line' ? `<button class="btn" data-act="trace" data-trace="${el.id}">▶ Trace</button>` : ''}
+          <button class="btn danger" data-act="del">Delete</button>
+        </div>
+      </div>
+      <div class="ebot">
+        <span class="estat">${esc(describe(el))}</span>
+        <span class="bar"><i style="background:${el.color}"></i></span><span class="p"></span>
+      </div>`;
+    const nameIn = row.querySelector('.ename');
+    nameIn.addEventListener('input', () => { el.name = nameIn.value.slice(0,18) || (el.type==='point' ? 'Point' : 'Line'); draw(); renderReadouts(); save(); });
+    row.querySelector('[data-act=orig]').addEventListener('click', () => playBuffer(el.seg));
+    const tb = row.querySelector('[data-act=trace]'); tb && tb.addEventListener('click', () => S.trace && S.trace.el === el ? stopTrace() : traceLine(el));
+    row.querySelector('[data-act=del]').addEventListener('click', () => removeEl(el));
     box.appendChild(row);
   });
-  $('eqNote').innerHTML = S.n === 3
-    ? '<b>3 vowels:</b> every vowel is the same distance from every other, so each dashed or solid side is equal.'
-    : `<b>${S.n} vowels:</b> on a flat surface only 3 points can all be equally far apart. Here the vowels sit on a regular ${S.n===4?'square':S.n===5?'pentagon':'hexagon'}, so each is equally far from its neighbours and from the centre. The centre is an equal mix of all of them.`;
+  $('undo').disabled = !S.els.length; $('clearAll').disabled = !S.els.length;
+  renderReadouts();
 }
-
-function setLayout(n){
-  S.n = n; S.corners = [...DEFAULTS[n]]; makeVerts(n); S.p = {x:0,y:0}; field=null;
-  buildCorners(); update();
+function removeEl(el){
+  if (S.trace && S.trace.el === el) stopTrace();
+  S.els = S.els.filter(e => e !== el); recomputeLevRef(); fieldDirty = true; buildList(); update(); save();
 }
-
-// ---------- Interaction ----------
-function placeFromEvent(e, snap){
-  const r = mapC.getBoundingClientRect();
-  let p = clampToPoly(fromPx(e.clientX - r.left, e.clientY - r.top));
-  if (snap){ const th = 14/geo.R; for (const t of snapTargets()){ if (Math.hypot(t.x-p.x, t.y-p.y) < th){ p = {x:t.x, y:t.y}; break; } } }
-  S.p = p; update();
-}
-mapC.addEventListener('pointerdown', e=>{
-  mapC.setPointerCapture(e.pointerId); mapC.focus({preventScroll:true});
-  ensureAudio(); S.held = true; placeFromEvent(e, true); gate();
-});
-mapC.addEventListener('pointermove', e=>{ if (S.held) placeFromEvent(e, true); });
-const release = ()=>{ if (S.held){ S.held=false; gate(); } };
-mapC.addEventListener('pointerup', release); mapC.addEventListener('pointercancel', release);
-mapC.addEventListener('keydown', e=>{
-  const d = e.shiftKey ? 0.1 : 0.025, m = {ArrowLeft:[-d,0], ArrowRight:[d,0], ArrowUp:[0,-d], ArrowDown:[0,d]}[e.key];
-  if (!m) return; e.preventDefault(); S.p = clampToPoly({x:S.p.x+m[0], y:S.p.y+m[1]}); update();
+$('undo').addEventListener('click', () => { const el = S.els[S.els.length-1]; if (el){ removeEl(el); say('info', `Removed ${el.name}.`); setTimeout(hideSay, 3000); } });
+let clearArm = 0;
+$('clearAll').addEventListener('click', () => {
+  const b = $('clearAll');
+  if (!clearArm){ b.textContent = 'Click again to clear'; clearArm = setTimeout(() => { clearArm = 0; b.textContent = 'Clear all'; }, 3000); return; }
+  clearTimeout(clearArm); clearArm = 0; b.textContent = 'Clear all';
+  stopTrace(); S.els = []; recomputeLevRef(); fieldDirty = true; buildList(); update(); save();
 });
 
-function setPlaying(on){
-  S.playing = on; if (on) ensureAudio();
-  $('play').setAttribute('aria-pressed', on); $('playTxt').textContent = on ? 'Stop' : 'Play';
-  $('playIcon').innerHTML = on ? '<path d="M2 2h10v10H2z"/>' : '<path d="M2 1l11 6-11 6z"/>';
-  gate();
+// ---------- Pointer and keyboard ----------
+function evPos(e){
+  const r = spaceC.getBoundingClientRect();
+  return {x: Math.min(1, Math.max(0, (e.clientX - r.left)/r.width)), y: Math.min(ASPECT, Math.max(0, (e.clientY - r.top)/r.width))};
 }
-$('play').addEventListener('click', ()=> setPlaying(!S.playing));
-document.addEventListener('keydown', e=>{
+spaceC.addEventListener('pointerdown', e => {
+  ensureAudio(); spaceC.focus({preventScroll:true});
+  try { spaceC.setPointerCapture(e.pointerId); } catch(err){}
+  const pos = evPos(e);
+  if (S.mode === 'listen'){ stopTrace(); S.listenHeld = true; S.p = pos; update(); return; }
+  startCapture(pos);
+});
+spaceC.addEventListener('pointermove', e => {
+  const pos = evPos(e);
+  if (S.cap){ addCapPoint(pos); return; }
+  if (S.trace) return;
+  if (e.pointerType === 'mouse' || S.listenHeld){ S.hover = e.pointerType === 'mouse'; S.p = pos; update(); }
+});
+function endPress(){
+  if (S.cap) finishCapture();
+  if (S.listenHeld){ S.listenHeld = false; gate(); draw(); }
+}
+spaceC.addEventListener('pointerup', endPress);
+spaceC.addEventListener('pointercancel', endPress);
+spaceC.addEventListener('pointerleave', () => { if (!S.cap){ S.hover = false; gate(); draw(); } });
+spaceC.addEventListener('keydown', e => {
+  const d = e.shiftKey ? 0.05 : 0.0125, m = {ArrowLeft:[-d,0], ArrowRight:[d,0], ArrowUp:[0,-d], ArrowDown:[0,d]}[e.key];
+  if (!m) return; e.preventDefault(); ensureAudio();
+  const p = S.p || {x:0.5, y:ASPECT/2};
+  S.p = {x:Math.min(1, Math.max(0, p.x+m[0])), y:Math.min(ASPECT, Math.max(0, p.y+m[1]))}; S.kbd = true; update();
+});
+spaceC.addEventListener('blur', () => { S.kbd = false; gate(); draw(); });
+
+const PLAY_ON = '<path d="M2 5h3l4-3v12l-4-3H2z"/><path d="M11 4.5a4.5 4.5 0 0 1 0 7" stroke="currentColor" stroke-width="1.6" fill="none"/>';
+const PLAY_OFF = '<path d="M2 5h3l4-3v12l-4-3H2z"/><path d="M11 5.5l4 5M15 5.5l-4 5" stroke="currentColor" stroke-width="1.6"/>';
+function setHoverOn(on){
+  S.hoverOn = on; if (on) ensureAudio();
+  $('play').setAttribute('aria-pressed', on); $('playTxt').textContent = on ? 'Hover sound on' : 'Hover sound off';
+  $('playIcon').innerHTML = on ? PLAY_ON : PLAY_OFF; gate(); draw();
+}
+$('play').addEventListener('click', () => setHoverOn(!S.hoverOn));
+document.addEventListener('keydown', e => {
   if (e.code !== 'Space') return;
   const tag = (e.target.tagName||'').toLowerCase();
   if (['input','select','textarea','button'].includes(tag)) return;
-  e.preventDefault(); setPlaying(!S.playing);
+  e.preventDefault(); setHoverOn(!S.hoverOn);
 });
-$('vol').addEventListener('input', e=>{ S.vol = +e.target.value; gate(); });
+document.addEventListener('pointerdown', () => ensureAudio(), {once:true});
+$('vol').addEventListener('input', e => { S.vol = +e.target.value; gate(); });
 
 function seg(id, fn){
   const el = $(id);
-  el.addEventListener('click', e=>{
-    const b = e.target.closest('button'); if (!b) return;
-    el.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed', x===b));
-    fn(b.dataset.v);
-  });
+  el.addEventListener('click', e => { const b = e.target.closest('button'); if (b) fn(b.dataset.v); });
 }
-seg('segN', v=> setLayout(+v));
-seg('segMode', v=>{ S.mode = v; update(); });
-seg('segVoice', v=>{ S.voice = v; setPitch(v==='w' ? 210 : 120); });
-
-const PMIN=70, PMAX=400;
-function setPitch(f){
-  S.f0 = f; $('pitch').value = Math.log(f/PMIN)/Math.log(PMAX/PMIN);
-  $('pitchOut').textContent = `${Math.round(f)} Hz · ${noteName(f)}`; update(true);
-}
-$('pitch').addEventListener('input', e=>{
-  const f = PMIN * (PMAX/PMIN)**(+e.target.value);
-  S.f0 = f; $('pitchOut').textContent = `${Math.round(f)} Hz · ${noteName(f)}`; update(true);
+function pressSeg(id, v){ $(id).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v)); }
+function setSource(v){ S.source = v; pressSeg('segSource', v); renderSrc(); renderHint(); }
+seg('segMode', v => { S.mode = v; pressSeg('segMode', v); renderHint(); });
+seg('segSource', setSource);
+seg('segBlend', v => { S.blend = v; pressSeg('segBlend', v); update(); save(); });
+seg('segPitch', v => {
+  S.pitchMode = v; pressSeg('segPitch', v); $('pitch').disabled = v !== 'fixed';
+  if (v === 'fixed') $('pitchOut').textContent = `${Math.round(S.fixedF0)} Hz · ${noteName(S.fixedF0)}`;
+  update(); save();
 });
-$('vib').addEventListener('change', e=>{ S.vib = e.target.checked; update(true); });
+$('pitch').addEventListener('input', e => {
+  S.fixedF0 = PMIN * (PMAX/PMIN)**(+e.target.value);
+  $('pitchOut').textContent = `${Math.round(S.fixedF0)} Hz · ${noteName(S.fixedF0)}`; update(); save();
+});
+$('reach').addEventListener('input', e => { S.reach = +e.target.value; fieldDirty = true; update(); save(); });
+$('follow').addEventListener('change', e => { S.follow = e.target.checked; update(); save(); });
+$('vib').addEventListener('change', e => { S.vib = e.target.checked; update(); });
 
-// redraw on resize / theme change
-const redraw = ()=>{ readTheme(); update(); };
-new ResizeObserver(()=>update()).observe(mapC);
-new ResizeObserver(()=>update()).observe(harmC);
+const redraw = () => { readTheme(); update(); };
+new ResizeObserver(() => update()).observe(spaceC);
+new ResizeObserver(() => update()).observe(harmC);
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', redraw);
 new MutationObserver(redraw).observe(document.documentElement, {attributes:true, attributeFilter:['data-theme']});
-if (document.fonts) document.fonts.ready.then(()=>update());
+if (document.fonts) document.fonts.ready.then(() => update());
 
-// ---------- Start: point halfway between ɑ and i ----------
-readTheme(); makeVerts(3); buildCorners();
-S.p = {x:(V[0].x+V[1].x)/2, y:(V[0].y+V[1].y)/2};
-setPitch(120);
+// ---------- Start ----------
+load(); recomputeLevRef(); readTheme();
+pressSeg('segBlend', S.blend); pressSeg('segPitch', S.pitchMode);
+$('pitch').disabled = S.pitchMode !== 'fixed';
+$('pitch').value = Math.log(S.fixedF0/PMIN)/Math.log(PMAX/PMIN);
+if (S.pitchMode === 'fixed') $('pitchOut').textContent = `${Math.round(S.fixedF0)} Hz · ${noteName(S.fixedF0)}`;
+$('reach').value = S.reach; $('follow').checked = S.follow;
+setHoverOn(true); renderSrc(); renderHint(); buildList(); update();
 })();
 </script>
 

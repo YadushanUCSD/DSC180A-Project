@@ -1,4 +1,4 @@
-# Harmonic Lab — Part 1 (harmonics & spectra) + voice analysis + filter
+# Harmonic Lab — harmonics & spectra, voice analysis, filter, noise & fricatives
 
 Video walkthrough: https://youtu.be/ysGRJu2imYo
 
@@ -30,6 +30,14 @@ Single-file HTML, canvas, no libraries. A standalone copy is needed for the micr
 - Filter is ignored during live mic view. Dragging bars is blocked while the source is flat.
 - Test on synthetic /ɑ/ (true formants 730/1090/2440): fit found 719/1083/2494 Hz with 1.9 dB average error.
 - The filtered output's phases come from the filter, not the voice, so its waveform looks different from the recording even when the harmonic strengths match.
+
+## Noise & fricatives (v4)
+- New panel for sounds made from hiss instead of a buzz. Fricatives (s, sh, f, th) come from air forced through a narrow gap; the gap's position decides which frequencies are loud, which acts as a filter on noise.
+- Source: looped noise, white (flat), pink (−3 dB/octave) or brown (−6 dB/octave), all referenced to 100 Hz.
+- Filter: a curve of gains in dB at 160 points spaced evenly in log frequency from 100 Hz to 16 kHz (−60 to +6 dB). Drag on the graph to draw it; Smooth and Flat tools. Applied as an FIR filter (ConvolverNode, 4096-tap impulse response built from the curve).
+- Presets (approximate spectra written as Hz/dB points, interpolated in log frequency): s ("see"), sh ("she"), f ("fee"), th ("thin"), h ("ha"). Sibilants (s, sh) are loud and peaked; f and th are weak and flat; h is shaped like the following vowel.
+- Displays: the drawn filter, source × filter, and the measured output spectrum; 20 ms noise waveform; noise level.
+- Play the tone at the same time for voiced fricatives (z, zh, v, the "th" in "the").
 
 ## Ideas for later parts
 - Amplitude envelope (ADSR) and vibrato on playback, glottal-pulse source, spectrogram, side-by-side comparison of vowels, LPC formant estimation, real-time filtering of the live mic.

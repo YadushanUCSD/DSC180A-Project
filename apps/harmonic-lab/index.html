@@ -17,6 +17,8 @@
   --signal-soft: rgba(31,95,214,.12);
   --rec-soft: rgba(139,63,168,.10);
   --filter: #0E8A78;       /* filter curve */
+  --noise: #8A6A3A;        /* noise output */
+  --noise-soft: rgba(138,106,58,.18);
   --chip: #E3EAF1;
   --good: #1E8A5A;
   --warn: #B86E00;
@@ -27,13 +29,13 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #0D1318; --panel: #141C23; --ink: #E3E9EE; --muted: #8D9CA8; --line: #25313B; --grid: #1D2730;
-    --signal: #77A4FF; --fund: #F28A55; --rec: #D08BEA; --signal-soft: rgba(119,164,255,.14); --rec-soft: rgba(208,139,234,.12); --filter: #3FC9B0;
+    --signal: #77A4FF; --fund: #F28A55; --rec: #D08BEA; --signal-soft: rgba(119,164,255,.14); --rec-soft: rgba(208,139,234,.12); --filter: #3FC9B0; --noise: #D3B27E; --noise-soft: rgba(211,178,126,.20);
     --chip: #1E2932; --good: #4CC48A; --warn: #F0A63A; color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
   --bg: #0D1318; --panel: #141C23; --ink: #E3E9EE; --muted: #8D9CA8; --line: #25313B; --grid: #1D2730;
-  --signal: #77A4FF; --fund: #F28A55; --rec: #D08BEA; --signal-soft: rgba(119,164,255,.14); --rec-soft: rgba(208,139,234,.12); --filter: #3FC9B0;
+  --signal: #77A4FF; --fund: #F28A55; --rec: #D08BEA; --signal-soft: rgba(119,164,255,.14); --rec-soft: rgba(208,139,234,.12); --filter: #3FC9B0; --noise: #D3B27E; --noise-soft: rgba(211,178,126,.20);
   --chip: #1E2932; --good: #4CC48A; --warn: #F0A63A; color-scheme: dark;
 }
 
@@ -150,12 +152,22 @@ details.sliders summary { cursor: pointer; font-size: 14px; color: var(--muted);
 .legend i.outline { background: transparent; border: 1.5px solid var(--muted); }
 .legend i.lineswatch { background: var(--filter); width: 14px; height: 3px; vertical-align: 3px; }
 
+/* Noise & fricatives */
+.noise { display: grid; gap: 14px; }
+.noise-row { display: flex; flex-wrap: wrap; gap: 12px 28px; align-items: flex-end; }
+.play-btn.alt { background: var(--ink); color: var(--panel); }
+.lvl { display: grid; gap: 2px; width: 140px; }
+.lvl input { accent-color: var(--noise); }
+#nzCanvas { height: 320px; cursor: crosshair; }
+#nzWave { height: 90px; }
+
 @media (max-width: 860px) {
   .controls { grid-template-columns: 1fr; }
   .scopes { grid-template-columns: 1fr; }
   .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (max-width: 480px) {
+  #nzCanvas { height: 260px; }
   #ampCanvas, #waveCanvas { height: 230px; }
   #fftCanvas { height: 250px; }
   .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -168,7 +180,7 @@ details.sliders summary { cursor: pointer; font-size: 14px; color: var(--muted);
     <div>
       <div class="eyebrow">Part 1 · Harmonics &amp; spectra</div>
       <h1>Harmonic Lab</h1>
-      <p class="sub">Build a tone from a fundamental and its harmonics, or sing a vowel into the microphone to see which harmonics make it. Capture the vowel and play it back rebuilt from those harmonics, or recreate it by filtering a buzz that has every harmonic at full strength.</p>
+      <p class="sub">Build a tone from a fundamental and its harmonics, or sing a vowel into the microphone to see which harmonics make it. Capture the vowel and play it back rebuilt from those harmonics, or recreate it by filtering a buzz that has every harmonic at full strength. Draw filters on noise to make hissing consonants like “s” and “sh”.</p>
     </div>
     <div class="play">
       <button class="play-btn" id="playBtn" aria-pressed="false">
@@ -300,6 +312,29 @@ details.sliders summary { cursor: pointer; font-size: 14px; color: var(--muted);
     <canvas id="fftCanvas" aria-label="Magnitude spectrum"></canvas>
     <div class="fft-read" id="fftRead"></div>
   </section>
+
+  <section class="panel noise" aria-label="Noise and fricatives">
+    <div class="panel-head" style="margin:0">
+      <h2>Noise &amp; fricatives</h2>
+      <div class="head-right">
+        <div class="legend"><span><i class="lineswatch"></i>Drawn filter</span><span id="nzLegExp" hidden><i class="lineswatch" style="background:var(--muted)"></i>Source × filter</span><span><i style="background:var(--noise)"></i>Measured output</span></div>
+        <button class="play-btn alt" id="nzPlay" aria-pressed="false"><svg viewBox="0 0 14 14" id="nzIcon"><path d="M2 1l11 6-11 6z"/></svg><span id="nzLabel">Play noise</span></button>
+      </div>
+    </div>
+    <p class="voice-status">Fricatives such as “s”, “sh” and “f” come from air forced through a narrow gap. That makes turbulent hiss instead of a buzz. Hiss is noise: energy at every frequency, with no repeating pattern. Where the gap is in your mouth decides which frequencies come out loud, which acts as a filter on the noise. <b>Drag on the graph</b> to draw how loud each frequency should be, or start from a preset. Play the tone at the same time for the voiced versions: z, zh, v, and the “th” in “the”.</p>
+    <div class="noise-row">
+      <div class="field"><span class="eyebrow" id="nzColLbl">Noise source</span><div class="seg small" role="group" aria-labelledby="nzColLbl" id="nzColor"><button data-v="white">White</button><button data-v="pink">Pink</button><button data-v="brown">Brown</button></div></div>
+      <div class="field"><span class="eyebrow" id="nzPreLbl">Fricative presets · approximate</span><div class="seg small" role="group" aria-labelledby="nzPreLbl" id="nzPresets"></div></div>
+      <div class="field"><span class="eyebrow" id="nzToolLbl">Filter tools</span><div class="seg small" role="group" aria-labelledby="nzToolLbl"><button id="nzSmooth">Smooth</button><button id="nzFlat">Flat (no filter)</button></div></div>
+      <div class="lvl"><label class="eyebrow" for="nzLevel">Noise level</label><input type="range" id="nzLevel" min="0" max="1" step="0.01" value="0.6"></div>
+    </div>
+    <canvas id="nzCanvas" aria-label="Filter drawing area. Drag to draw how loud each frequency of the noise should be."></canvas>
+    <div class="fft-read" id="nzRead">Drag on the graph to draw the filter. Higher means louder at that frequency.</div>
+    <div>
+      <div class="panel-head" style="margin:0 0 4px"><span class="eyebrow">Noise waveform · 20 ms</span><span class="hint readout" id="nzWaveInfo"></span></div>
+      <canvas id="nzWave" aria-label="Waveform of the filtered noise"></canvas>
+    </div>
+  </section>
 </div>
 
 <script>
@@ -371,7 +406,7 @@ details.sliders summary { cursor: pointer; font-size: 14px; color: var(--muted);
   function colors() {
     return { ink: css('--ink'), muted: css('--muted'), grid: css('--grid'), line: css('--line'),
       signal: css('--signal'), fund: css('--fund'), soft: css('--signal-soft'), panel: css('--panel'),
-      rec: css('--rec'), recSoft: css('--rec-soft'), filter: css('--filter'), mono: css('--font-mono') };
+      rec: css('--rec'), recSoft: css('--rec-soft'), filter: css('--filter'), noise: css('--noise'), noiseSoft: css('--noise-soft'), mono: css('--font-mono') };
   }
   const showRec = () => rec && (state.mode === 'live' || state.mode === 'captured');
 
@@ -949,7 +984,7 @@ details.sliders summary { cursor: pointer; font-size: 14px; color: var(--muted);
     playing = false; setPlayUI();
   }
   $('playBtn').addEventListener('click', togglePlay);
-  $('vol').addEventListener('input', audioUpdate);
+  $('vol').addEventListener('input', () => { audioUpdate(); nzLevelUpdate(); });
 
   let recSrc = null;
   function stopRecPlayback() { if (recSrc) { try { recSrc.stop(); } catch (e) {} recSrc = null; } }
@@ -972,7 +1007,7 @@ details.sliders summary { cursor: pointer; font-size: 14px; color: var(--muted);
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
     } catch (e) { return micBlocked(e); }
-    ensureCtx(); stopTone(); stopRecPlayback();
+    ensureCtx(); stopTone(); stopRecPlayback(); if (nzPlaying) stopNoise();
     micNode = actx.createMediaStreamSource(stream);
     analyser = actx.createAnalyser(); analyser.fftSize = 32768; analyser.smoothingTimeConstant = 0;
     micNode.connect(analyser);
@@ -1200,6 +1235,244 @@ details.sliders summary { cursor: pointer; font-size: 14px; color: var(--muted);
     syncFilterUI(); update(true);
   });
 
+  // ---------- noise & drawn filter ----------
+  // The filter is a curve of gains (dB) at NZ.K points spaced evenly in log-frequency.
+  // Audio: looped white noise → FIR filter (ConvolverNode) built from the curve → output.
+  const NZ = { FLO: 100, FHI: 16000, K: 160, DBMIN: -60, DBMAX: 6, SIGMA: 0.15, IRN: 4096 };
+  const nz = { color: 'white', curve: new Float64Array(NZ.K), preset: null };
+  const kToF = k => NZ.FLO * Math.pow(NZ.FHI / NZ.FLO, k / (NZ.K - 1));
+  const fToK = f => (NZ.K - 1) * Math.log(f / NZ.FLO) / Math.log(NZ.FHI / NZ.FLO);
+  function curveDb(f) {
+    const k = clamp(fToK(Math.max(f, 1)), 0, NZ.K - 1), i = Math.floor(k), t = k - i;
+    return i >= NZ.K - 1 ? nz.curve[NZ.K - 1] : nz.curve[i] * (1 - t) + nz.curve[i + 1] * t;
+  }
+  // pink falls 3 dB per octave, brown 6 dB per octave (both 0 dB at 100 Hz and below)
+  const colorDb = f => nz.color === 'white' ? 0 : -(nz.color === 'pink' ? 3.0103 : 6.0206) * Math.log2(Math.max(f, NZ.FLO) / NZ.FLO);
+
+  // Approximate spectra, written as (Hz, dB) points. Sibilants (s, sh) are loud and peaked; f and th are weak and flat.
+  const FRIC = [
+    ['s', 'see', [[100, -60], [2000, -50], [3500, -24], [4500, -4], [6000, 0], [8500, 0], [11000, -6], [16000, -14]]],
+    ['ʃ', 'she', [[100, -60], [1200, -45], [1800, -20], [2500, -2], [3200, 0], [4500, -6], [7000, -12], [10000, -20], [16000, -30]]],
+    ['f', 'fee', [[100, -50], [700, -40], [1500, -24], [3000, -20], [8000, -20], [12000, -22], [16000, -28]]],
+    ['θ', 'thin', [[100, -50], [1000, -38], [2000, -24], [5000, -21], [9000, -19], [13000, -22], [16000, -28]]],
+    ['h', 'ha', [[100, -50], [400, -25], [730, -8], [900, -14], [1090, -10], [1600, -26], [2440, -18], [3200, -34], [6000, -45], [16000, -55]]]
+  ];
+  function applyFric(code) {
+    const pts = FRIC.find(x => x[0] === code)[2];
+    for (let k = 0; k < NZ.K; k++) {
+      const lf = Math.log(kToF(k)); let d = pts[pts.length - 1][1];
+      for (let j = 0; j < pts.length - 1; j++) {
+        const a = Math.log(pts[j][0]), b = Math.log(pts[j + 1][0]);
+        if (lf <= b) { d = pts[j][1] + (pts[j + 1][1] - pts[j][1]) * clamp((lf - a) / (b - a), 0, 1); break; }
+      }
+      nz.curve[k] = d;
+    }
+    nz.preset = code; nzSync(); nzChanged();
+  }
+
+  function fftAny(re, im) {
+    const N = re.length;
+    for (let i = 1, j = 0; i < N; i++) {
+      let bit = N >> 1; for (; j & bit; bit >>= 1) j ^= bit; j ^= bit;
+      if (i < j) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; }
+    }
+    for (let size = 2; size <= N; size <<= 1) {
+      const half = size >> 1, ang = -TAU / size, wr = Math.cos(ang), wi = Math.sin(ang);
+      for (let s0 = 0; s0 < N; s0 += size) {
+        let cr = 1, ci = 0;
+        for (let k = 0; k < half; k++) {
+          const a = s0 + k, b = a + half, tr = re[b] * cr - im[b] * ci, ti = re[b] * ci + im[b] * cr;
+          re[b] = re[a] - tr; im[b] = im[a] - ti; re[a] += tr; im[a] += ti;
+          const ncr = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = ncr;
+        }
+      }
+    }
+  }
+  // Frequency-sampling FIR design: zero-phase magnitude → inverse FFT → centre → Hann window
+  function buildIR(sr) {
+    const N = NZ.IRN, R = new Float64Array(N), I = new Float64Array(N);
+    for (let k = 1; k <= N / 2; k++) { const f = k * sr / N, m = Math.pow(10, (curveDb(f) + colorDb(f)) / 20); R[k] = m; if (k < N / 2) R[N - k] = m; }
+    fftAny(R, I);
+    const h = new Float32Array(N);
+    for (let n = 0; n < N; n++) h[n] = R[(n + N / 2) % N] / N * (0.5 - 0.5 * Math.cos(TAU * n / (N - 1)));
+    return h;
+  }
+  function gaussNoise(len, sigma, seed) {
+    let st = seed >>> 0 || 1; const rnd = () => { st = (st * 1664525 + 1013904223) >>> 0; return (st + 0.5) / 4294967296; };
+    const out = new Float32Array(len);
+    for (let i = 0; i < len; i += 2) { const r = Math.sqrt(-2 * Math.log(rnd())) * sigma, a = TAU * rnd(); out[i] = r * Math.cos(a); if (i + 1 < len) out[i + 1] = r * Math.sin(a); }
+    return out;
+  }
+
+  // audio graph
+  let nzPlaying = false, nzSrc = null, nzSum = null, nzAna = null, nzOut = null, nzCur = null, nzBuf = null;
+  let nzSpec = null, nzFreq = null, nzTime = null, irDirty = false, nzLastIR = 0, nzRAF = 0, previewDirty = true, nzPreview = null;
+  const nzGainVal = () => +$('nzLevel').value * +$('vol').value * 2;
+  function nzLevelUpdate() { if (nzPlaying) nzOut.gain.setTargetAtTime(nzGainVal(), actx.currentTime, 0.03); }
+  function swapIR() {
+    const h = buildIR(actx.sampleRate), b = actx.createBuffer(1, h.length, actx.sampleRate); b.copyToChannel(h, 0);
+    const conv = actx.createConvolver(); conv.normalize = false; conv.buffer = b;
+    const g = actx.createGain(); g.gain.value = 0;
+    nzSrc.connect(conv); conv.connect(g); g.connect(nzSum);
+    const t = actx.currentTime; g.gain.setTargetAtTime(1, t, 0.015);
+    if (nzCur) { const old = nzCur; old.g.gain.setTargetAtTime(0, t, 0.015); setTimeout(() => { try { nzSrc && nzSrc.disconnect(old.conv); old.conv.disconnect(); old.g.disconnect(); } catch (e) {} }, 250); }
+    nzCur = { conv, g };
+  }
+  function startNoise() {
+    ensureCtx();
+    if (micOn) stopMic();
+    if (!nzBuf || nzBuf.sampleRate !== actx.sampleRate) {
+      const L = Math.round(actx.sampleRate * 4); nzBuf = actx.createBuffer(1, L, actx.sampleRate);
+      nzBuf.copyToChannel(gaussNoise(L, NZ.SIGMA, 12345), 0);
+    }
+    nzSrc = actx.createBufferSource(); nzSrc.buffer = nzBuf; nzSrc.loop = true;
+    nzSum = actx.createGain(); nzAna = actx.createAnalyser(); nzAna.fftSize = 4096; nzAna.smoothingTimeConstant = 0.85;
+    nzOut = actx.createGain(); nzOut.gain.value = 0;
+    nzSum.connect(nzAna); nzSum.connect(nzOut); nzOut.connect(actx.destination);
+    nzCur = null; swapIR(); nzSrc.start();
+    nzOut.gain.setTargetAtTime(nzGainVal(), actx.currentTime, 0.03);
+    nzFreq = new Float32Array(nzAna.frequencyBinCount); nzTime = new Float32Array(nzAna.fftSize);
+    nzPlaying = true; nzPlayUI(); nzRequest();
+  }
+  function stopNoise() {
+    if (!nzPlaying) return;
+    const t = actx.currentTime, src = nzSrc, out = nzOut;
+    out.gain.setTargetAtTime(0, t, 0.02); src.stop(t + 0.12);
+    setTimeout(() => { try { out.disconnect(); } catch (e) {} }, 300);
+    nzPlaying = false; nzSpec = null; nzCur = null; nzPlayUI(); nzRequest();
+  }
+  function nzPlayUI() {
+    $('nzPlay').setAttribute('aria-pressed', String(nzPlaying));
+    $('nzLabel').textContent = nzPlaying ? 'Stop noise' : 'Play noise';
+    $('nzIcon').innerHTML = nzPlaying ? '<path d="M2 2h10v10H2z"/>' : '<path d="M2 1l11 6-11 6z"/>';
+  }
+  function nzChanged() { irDirty = true; previewDirty = true; nzRequest(); }
+  function nzRequest() { if (!nzRAF) nzRAF = requestAnimationFrame(nzFrame); }
+  function nzFrame(ts) {
+    nzRAF = 0;
+    if (nzPlaying) {
+      if (irDirty && ts - nzLastIR > 60) { swapIR(); irDirty = false; nzLastIR = ts; }
+      nzAna.getFloatFrequencyData(nzFreq); nzSpec = nzFreq; nzAna.getFloatTimeDomainData(nzTime);
+      nzRAF = requestAnimationFrame(nzFrame);
+    }
+    drawNoise(); drawNoiseWave();
+  }
+
+  // drawing
+  const nzC = $('nzCanvas'), nzW = $('nzWave');
+  // Analyser level of the unfiltered source in one bin: σ·√(Σw²/N) for its Blackman window, ×√π/2 because it averages magnitudes
+  const NZ_REF = 20 * Math.log10(NZ.SIGMA * Math.sqrt(0.3046 / NZ.IRN) * Math.sqrt(Math.PI) / 2);
+  function drawNoise() {
+    const { ctx, w, h } = setupCanvas(nzC), C = colors();
+    const pad = { l: 52, r: 14, t: 12, b: 30 }, pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+    const lr = Math.log(NZ.FHI / NZ.FLO);
+    const xOf = f => pad.l + pw * Math.log(f / NZ.FLO) / lr, fOfX = x => NZ.FLO * Math.exp((x - pad.l) / pw * lr);
+    const yOf = d => pad.t + ph * (NZ.DBMAX - clamp(d, NZ.DBMIN, NZ.DBMAX)) / (NZ.DBMAX - NZ.DBMIN);
+    ctx.font = `11px ${C.mono}`; ctx.textBaseline = 'middle';
+    [0, -12, -24, -36, -48, -60].forEach(d => {
+      const y = yOf(d); ctx.strokeStyle = d === 0 ? C.line : C.grid; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(pad.l, y + .5); ctx.lineTo(w - pad.r, y + .5); ctx.stroke();
+      ctx.fillStyle = C.muted; ctx.textAlign = 'right'; ctx.fillText(d + ' dB', pad.l - 8, y);
+    });
+    ctx.textAlign = 'center';
+    [100, 200, 500, 1000, 2000, 5000, 10000, 16000].forEach((f, i, arr) => {
+      const x = xOf(f); ctx.strokeStyle = C.grid; ctx.beginPath(); ctx.moveTo(x + .5, pad.t); ctx.lineTo(x + .5, pad.t + ph); ctx.stroke();
+      ctx.fillStyle = C.muted; ctx.fillText(fmtHz(f) + (i === arr.length - 1 ? ' Hz' : ''), clamp(x, pad.l + 14, w - pad.r - 24), h - pad.b + 16);
+    });
+    ctx.save(); ctx.beginPath(); ctx.rect(pad.l, pad.t, pw, ph); ctx.clip();
+    // measured output spectrum (while playing)
+    if (nzSpec) {
+      const binHz = actx.sampleRate / NZ.IRN, pts = [];
+      for (let px = 0; px <= pw; px += 2) {
+        const fa = fOfX(pad.l + px - 1), fb = fOfX(pad.l + px + 1);
+        let k0 = Math.round(fa / binHz), k1 = Math.max(k0, Math.round(fb / binHz)), p = 0, c = 0;
+        for (let k = k0; k <= k1 && k < nzSpec.length; k++) { p += Math.pow(10, nzSpec[k] / 10); c++; }
+        pts.push([pad.l + px, c ? 10 * Math.log10(p / c + 1e-30) - NZ_REF : NZ.DBMIN]);
+      }
+      // light smoothing across pixels so the random wiggle doesn't hide the shape
+      const sm = pts.map((p, i) => { let s = 0, c = 0; for (let j = Math.max(0, i - 2); j <= Math.min(pts.length - 1, i + 2); j++) { s += pts[j][1]; c++; } return [p[0], s / c]; });
+      ctx.beginPath(); ctx.moveTo(pad.l, pad.t + ph);
+      sm.forEach(([x, d]) => ctx.lineTo(x, yOf(d)));
+      ctx.lineTo(pad.l + pw, pad.t + ph); ctx.closePath(); ctx.fillStyle = C.noiseSoft; ctx.fill();
+      ctx.beginPath(); sm.forEach(([x, d], i) => i ? ctx.lineTo(x, yOf(d)) : ctx.moveTo(x, yOf(d)));
+      ctx.strokeStyle = C.noise; ctx.lineWidth = 1.25; ctx.stroke();
+    }
+    // source colour × filter
+    if (nz.color !== 'white') {
+      ctx.beginPath();
+      for (let px = 0; px <= pw; px += 2) { const f = fOfX(pad.l + px), y = yOf(curveDb(f) + colorDb(f)); px ? ctx.lineTo(pad.l + px, y) : ctx.moveTo(pad.l + px, y); }
+      ctx.strokeStyle = C.muted; ctx.lineWidth = 1.5; ctx.setLineDash([5, 4]); ctx.stroke(); ctx.setLineDash([]);
+    }
+    // the drawn filter
+    ctx.beginPath();
+    for (let k = 0; k < NZ.K; k++) { const x = xOf(kToF(k)), y = yOf(nz.curve[k]); k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+    ctx.strokeStyle = C.filter; ctx.lineWidth = 2.5; ctx.lineJoin = 'round'; ctx.stroke();
+    ctx.restore();
+    $('nzLegExp').hidden = nz.color === 'white';
+    nzC._map = { pad, pw, ph, fOfX };
+  }
+  function drawNoiseWave() {
+    const { ctx, w, h } = setupCanvas(nzW), C = colors();
+    let data, sr;
+    if (nzPlaying && nzTime) { sr = actx.sampleRate; data = nzTime.subarray(0, Math.round(0.02 * sr)); }
+    else {
+      sr = 44100;
+      if (previewDirty || !nzPreview) {
+        const hIR = buildIR(sr), L = NZ.IRN, M = Math.round(0.02 * sr), x = gaussNoise(M + L, NZ.SIGMA, 777);
+        nzPreview = new Float32Array(M);
+        for (let n = 0; n < M; n++) { let acc = 0; for (let j = 0; j < L; j++) acc += hIR[j] * x[n + L - 1 - j]; nzPreview[n] = acc; }
+        previewDirty = false;
+      }
+      data = nzPreview;
+    }
+    let pk = 0, ss = 0; for (const v of data) { pk = Math.max(pk, Math.abs(v)); ss += v * v; }
+    const range = Math.max(pk * 1.1, 0.02), mid = h / 2;
+    ctx.strokeStyle = C.line; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, mid + .5); ctx.lineTo(w, mid + .5); ctx.stroke();
+    ctx.beginPath();
+    for (let i = 0; i < data.length; i++) { const x = w * i / (data.length - 1), y = mid - data[i] / range * (mid - 4); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+    ctx.strokeStyle = C.noise; ctx.lineWidth = 1.25; ctx.stroke();
+    $('nzWaveInfo').textContent = `${nzPlaying ? 'live' : 'preview'} · RMS ${Math.sqrt(ss / data.length).toFixed(3)} · no repeating period`;
+  }
+
+  // interaction
+  let nzDrawing = false, nzLast = null;
+  function nzPoint(e) {
+    const m = nzC._map, r = nzC.getBoundingClientRect();
+    const f = m.fOfX(e.clientX - r.left);
+    const d = clamp(NZ.DBMAX - (e.clientY - r.top - m.pad.t) / m.ph * (NZ.DBMAX - NZ.DBMIN), NZ.DBMIN, NZ.DBMAX);
+    return { k: clamp(fToK(f), 0, NZ.K - 1), d, f };
+  }
+  function nzPaint(p) {
+    const a = nzLast || p;
+    const k0 = Math.ceil(Math.min(a.k, p.k)), k1 = Math.floor(Math.max(a.k, p.k));
+    if (k0 > k1) nz.curve[Math.round(p.k)] = p.d;
+    for (let k = k0; k <= k1; k++) { const t = p.k === a.k ? 1 : (k - a.k) / (p.k - a.k); nz.curve[k] = a.d + (p.d - a.d) * t; }
+    nzLast = p;
+    if (nz.preset) { nz.preset = null; nzSync(); }
+    nzChanged();
+  }
+  function nzReadout(p) {
+    let txt = `${p.f < 1000 ? Math.round(p.f) + ' Hz' : (p.f / 1000).toFixed(2) + ' kHz'} · filter ${curveDb(p.f).toFixed(1)} dB`;
+    if (nz.color !== 'white') txt += ` · source × filter ${(curveDb(p.f) + colorDb(p.f)).toFixed(1)} dB`;
+    $('nzRead').textContent = txt;
+  }
+  nzC.addEventListener('pointerdown', e => { nzDrawing = true; nzLast = null; nzC.setPointerCapture(e.pointerId); const p = nzPoint(e); nzPaint(p); nzReadout(p); });
+  nzC.addEventListener('pointermove', e => { const p = nzPoint(e); if (nzDrawing) nzPaint(p); nzReadout(p); });
+  ['pointerup', 'pointercancel'].forEach(t => nzC.addEventListener(t, () => { nzDrawing = false; nzLast = null; }));
+
+  const nzPre = $('nzPresets');
+  FRIC.forEach(([code, word]) => { const b = document.createElement('button'); b.dataset.v = code; b.innerHTML = `/${code}/ <span style="opacity:.7">${word}</span>`; nzPre.appendChild(b); });
+  nzPre.addEventListener('click', e => { const b = e.target.closest('button'); if (b) applyFric(b.dataset.v); });
+  $('nzColor').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; nz.color = b.dataset.v; nzSync(); nzChanged(); });
+  $('nzSmooth').addEventListener('click', () => {
+    for (let pass = 0; pass < 2; pass++) { const c = Float64Array.from(nz.curve); for (let k = 0; k < NZ.K; k++) { let s = 0, n = 0; for (let j = k - 3; j <= k + 3; j++) if (j >= 0 && j < NZ.K) { s += c[j]; n++; } nz.curve[k] = s / n; } }
+    nz.preset = null; nzSync(); nzChanged();
+  });
+  $('nzFlat').addEventListener('click', () => { nz.curve.fill(0); nz.preset = null; nzSync(); nzChanged(); });
+  $('nzLevel').addEventListener('input', nzLevelUpdate);
+  $('nzPlay').addEventListener('click', () => nzPlaying ? stopNoise() : startNoise());
+  function nzSync() { setSeg('nzColor', nz.color); setSeg('nzPresets', nz.preset); }
+
   // ---------- render loop ----------
   let pending = false, needFFT = false, needSliders = false;
   function update(syncS) {
@@ -1214,22 +1487,24 @@ details.sliders summary { cursor: pointer; font-size: 14px; color: var(--muted);
       drawAmp(); drawWave(); formula(); drawFFT(); readHover();
     });
   }
-  const redrawAll = () => { drawAmp(); drawWave(); drawFFT(); drawFile(); };
+  const redrawAll = () => { drawAmp(); drawWave(); drawFFT(); drawFile(); drawNoise(); drawNoiseWave(); };
   new ResizeObserver(redrawAll).observe(document.querySelector('.wrap'));
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', redrawAll);
   new MutationObserver(redrawAll).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   if (document.fonts) document.fonts.ready.then(redrawAll);
 
   // test hook (harmless): lets automated checks run the analysis on a known signal
-  window.__harmonicLab = { analyzeRegion, formantsOf, state, filt, outAmp, fitFormantFilter };
+  window.__harmonicLab = { analyzeRegion, formantsOf, state, filt, outAmp, fitFormantFilter, nz, nzDebug: () => ({ playing: nzPlaying, spec: nzSpec && Array.from(nzSpec), rate: actx && actx.sampleRate }) };
 
   // ---------- init ----------
   buildSliders();
   syncFilterUI();
+  applyFric('s');
   applyPreset('sawtooth');
   setF0(220);
 })();
 </script>
+
 
 
 </body></html>

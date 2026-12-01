@@ -15,14 +15,14 @@ Type in frequencies and amplitudes to see each sine wave and their sum, hear the
 [Open the app](apps/wave-mixer/index.html) · [Notes](notes/wave-mixer.md) · [Watch on YouTube](https://youtu.be/j-HT9900lNc)
 
 ## Harmonic Lab
-Build a tone from a fundamental and its harmonics and watch its waveform and Fourier transform update live. Sing a vowel into the microphone to measure its pitch, harmonics and formants, then recreate it from its harmonics or with a fitted formant filter.
+Build a tone from a fundamental and its harmonics and watch its waveform and Fourier transform update live. Sing a vowel into the microphone to measure its pitch, harmonics and formants, then recreate it from its harmonics or with a fitted formant filter. A noise panel makes fricatives such as "s", "sh" and "f" by drawing a filter on hiss.
 
 [![Harmonic Lab walkthrough](https://img.youtube.com/vi/ysGRJu2imYo/hqdefault.jpg)](https://youtu.be/ysGRJu2imYo)
 
 [Open the app](apps/harmonic-lab/index.html) · [Notes](notes/harmonic-lab.md) · [Watch on YouTube](https://youtu.be/ysGRJu2imYo)
 
 ## Vowel Blend Map
-Vowels sit at the corners of a shape; place a point inside it to hear a vowel blended from the corners, rebuilt from harmonics.
+Record your own sounds into an open space: hold to drop a point, drag while recording to draw a line. Hover anywhere to hear harmonics rebuilt from the nearby recordings. *(The video shows the earlier version, where preset vowels sat at the corners of a shape.)*
 
 [![Vowel Blend Map walkthrough](https://img.youtube.com/vi/1HsPPfcJtGA/hqdefault.jpg)](https://youtu.be/1HsPPfcJtGA)
 

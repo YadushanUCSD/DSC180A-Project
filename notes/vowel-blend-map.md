@@ -1,26 +1,35 @@
-# Vowel Blend Map
+# Vowel Blend Map — draw with your voice
 
-Video walkthrough: https://youtu.be/1HsPPfcJtGA
+Video walkthrough: https://youtu.be/1HsPPfcJtGA (recorded with the earlier preset-vowel version; see History)
 
 Single-file HTML, canvas, Web Audio, no libraries.
 
 ## Idea
-Vowels sit at the corners of a regular shape. Place a point inside; the sound is rebuilt from harmonics as a weighted blend of the corner vowels. Halfway along an edge = exactly 50/50.
+An open space you fill with your own sounds instead of fixed vowels at the corners of a shape. Record a sound to drop a point, or drag while recording to draw a line that follows the recording in time. Then hover anywhere: the harmonics are rebuilt from the points and lines around the cursor.
 
-## Layout and weights
-- 3 vowels (default ɑ / i / u): equilateral triangle, so every pair is equidistant. 4–6 vowels: regular polygon (only 3 points can be mutually equidistant in 2D); each vowel equidistant from its neighbours and the centre.
-- Weights = Wachspress coordinates (barycentric for the triangle): 100% at a corner, linear along edges, smooth inside. Point is clamped to the shape and snaps to corners, edge midpoints and the centre.
-- Corner vowels selectable from 10 Peterson & Barney vowels (men's / women's tables by Voice).
+## Recording
+- Record mode: press and hold while making a sound to place a point; drag while making a sound to draw a line.
+- Sources: microphone (echo cancellation, noise suppression and auto-gain off) or an audio file.
+- Undo, Clear all, and a list of placed sounds with ▶ Original (plays the recording) and ▶ Trace (moves the cursor along a line at the speed it was drawn, so you hear the line rebuilt from harmonics).
+- Points and lines are saved in the browser (localStorage).
 
-## Synthesis
-- Source 1/n (−6 dB/oct) through a cascade of 5 two-pole resonators (F1–F3 from the table, F4/F5 fixed), gain 1 at 0 Hz. Harmonics up to 5 kHz (max 48), RMS-normalized.
-- Blend "Formants": F1–F5 interpolated in log frequency, bandwidths linearly → a true in-between vowel.
-- Blend "Harmonic levels": each harmonic's dB averaged across the corners (sounds more like layering); F1/F2 then estimated from peaks.
-- Audio: one sine oscillator per harmonic, gains ramped with setTargetAtTime; optional vibrato (5.2 Hz, 18 cents) via a shared LFO scaled per harmonic; compressor as limiter.
-- Hold mouse on the map to hear, or Play to latch. Space toggles; arrows nudge.
+## Analysis of each recording
+- Pitch: YIN.
+- Harmonic levels: measured at multiples of f0.
+- Formants: linear prediction (LPC, order 12 at 11 kHz, pre-emphasis 0.97, Hamming windows) with polynomial roots.
+- Lines are analyzed frame by frame, so every spot on a line maps to a moment in the recording.
+
+## Blending
+- Each point or line pulls on the sound with weight 1 / (d² + ε)^(reach/2), where d is the distance from the cursor to the point or to the closest spot on the line; weights are normalized to sum to 1. Halfway between two points is an exact 50/50 mix.
+- Reach (Wide / Local) sets how quickly a sound's pull fades with distance.
+- Blend "Formants": F1–F3 measured in each recording are slid smoothly between sounds, so in-between spots are real in-between vowels.
+- Blend "Harmonic levels": each recording's measured harmonic levels averaged in dB; keeps more of the voice's character.
+- Pitch: from the recordings, or fixed. Loudness can follow the recordings. Optional gentle vibrato.
 
 ## Readouts
-Mix chips, closest vowel (log F1/F2 distance), F1–F3, harmonic bar chart in dB with the blended envelope dashed, 3-period waveform.
+Closest vowel, harmonics being played, waveform.
 
-## Ideas
-Glide/path recording between vowels, glottal pulse source, add F1–F2 vowel-space plot, load the user's own recorded vowels (via Harmonic Lab analysis) as corners.
+## History
+- v1–v2 (Nov 2): vowels from Peterson & Barney averages at the corners of a regular polygon (3–6 vowels), Wachspress coordinates for the blend, formants interpolated in log frequency. This is the version in the video; it is in this repo's git history before Nov 30.
+- v3 (Nov 16): open space filled with the user's own recordings (this version).
+- The camera-controlled version is Gesture Blend Map.
