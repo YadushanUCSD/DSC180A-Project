@@ -12,7 +12,7 @@
 :root{
   --paper:#f2f3f7; --card:#ffffff; --ink:#1a2132; --muted:#5b6377; --line:#d7dbe5;
   --accent:#2f43c0; --accent-ink:#ffffff; --accent-soft:#e4e7fa; --grid:#e6e9f0; --dots:#c9cedb;
-  --rec:#d23a3f; --pitch:#c27a12; --pitch-soft:#fbecd3; --warn-bg:#fdf1e3; --warn-ink:#7a4510; --ok-bg:#e7f4ec; --ok-ink:#1f6b3d;
+  --rec:#d23a3f; --pitch:#7b4fd0; --pitch-soft:#efe8fd; --rhand:#c27a12; --rhand-soft:#fbecd3; --warn-bg:#fdf1e3; --warn-ink:#7a4510; --ok-bg:#e7f4ec; --ok-ink:#1f6b3d;
   --f-display:"Gentium Book Plus","Charis SIL","Noto Serif","Times New Roman",serif;
   --f-body:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif;
   --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
@@ -21,13 +21,13 @@
   :root:not([data-theme="light"]){
     --paper:#0f1219; --card:#171b25; --ink:#e6e8ef; --muted:#9ba2b4; --line:#2b3142;
     --accent:#8e9cff; --accent-ink:#0f1219; --accent-soft:#232a47; --grid:#1f2431; --dots:#343b4e;
-    --rec:#ff6b6f; --pitch:#f2b45a; --pitch-soft:#3a2c14; --warn-bg:#2e2416; --warn-ink:#f2c48d; --ok-bg:#16291e; --ok-ink:#8fd6a8; color-scheme:dark;
+    --rec:#ff6b6f; --pitch:#b99bff; --pitch-soft:#2c2346; --rhand:#f2b45a; --rhand-soft:#3a2c14; --warn-bg:#2e2416; --warn-ink:#f2c48d; --ok-bg:#16291e; --ok-ink:#8fd6a8; color-scheme:dark;
   }
 }
 :root[data-theme="dark"]{
   --paper:#0f1219; --card:#171b25; --ink:#e6e8ef; --muted:#9ba2b4; --line:#2b3142;
   --accent:#8e9cff; --accent-ink:#0f1219; --accent-soft:#232a47; --grid:#1f2431; --dots:#343b4e;
-  --rec:#ff6b6f; --pitch:#f2b45a; --pitch-soft:#3a2c14; --warn-bg:#2e2416; --warn-ink:#f2c48d; --ok-bg:#16291e; --ok-ink:#8fd6a8; color-scheme:dark;
+  --rec:#ff6b6f; --pitch:#b99bff; --pitch-soft:#2c2346; --rhand:#f2b45a; --rhand-soft:#3a2c14; --warn-bg:#2e2416; --warn-ink:#f2c48d; --ok-bg:#16291e; --ok-ink:#8fd6a8; color-scheme:dark;
 }
 *{box-sizing:border-box}
 body{
@@ -64,6 +64,7 @@ header p{margin:6px 0 0; color:var(--muted); max-width:78ch}
 .hchip.open{background:var(--accent-soft)}
 .hchip.fist{background:var(--rec); color:#fff}
 .hchip.pitch{background:var(--pitch-soft); color:var(--ink)}
+.hchip.rhand{background:var(--rhand-soft); color:var(--ink)}
 .hchip.off{background:var(--warn-bg); color:var(--warn-ink); cursor:pointer}
 .curlbox{display:inline-flex; align-items:center; gap:6px; font-size:12px}
 .status{border-radius:8px; padding:9px 12px; font-size:13.5px; margin:0}
@@ -149,7 +150,7 @@ hr{border:0; border-top:1px solid var(--line); margin:0}
 <div class="wrap">
   <header>
     <h1>Gesture Blend Map <span>— place sounds with your hands</span></h1>
-    <p>Your webcam watches both hands. <b>Left hand:</b> close your fist and make a sound to record it at that spot (keep the fist still for a point, or move it to draw a line that follows your recording in time), open your hand to stop, and wave an open hand across the space to move between your sounds; the spaces in between are blends. <b>Right hand:</b> raise it for high notes, lower it for low notes.</p>
+    <p>Your webcam watches both hands, and their direction aims a point. <b>Left hand</b> tilted left or right moves the point left or right (straight up = the middle). <b>Right hand</b> tilted right or left moves it up or down. <b>Close both fists</b> and make a sound to record it at the point; keep tilting while you sound to draw a line, and open a hand to stop. With open hands you hear the blend of your sounds at the point. <b>Hands closer to the camera</b> play higher notes; further away, lower notes.</p>
   </header>
 
   <div class="layout">
@@ -216,15 +217,25 @@ hr{border:0; border-top:1px solid var(--line); margin:0}
         <p class="label">Pitch</p>
         <div class="pitch">
           <div class="seg" id="segPitch" role="group" aria-label="Pitch source">
-            <button data-v="hand" aria-pressed="true">Right hand</button><button data-v="rec" aria-pressed="false">From recordings</button><button data-v="fixed" aria-pressed="false">Fixed</button>
+            <button data-v="hand" aria-pressed="true">Hand distance</button><button data-v="rec" aria-pressed="false">From recordings</button><button data-v="fixed" aria-pressed="false">Fixed</button>
           </div>
           <input type="range" id="pitch" min="0" max="1" step="0.001" aria-label="Fixed pitch" disabled>
           <output id="pitchOut"></output>
         </div>
         <p class="label">Hand range</p>
         <div class="pitch">
-          <span class="hint">Low</span><input type="range" id="lowF" min="0" max="1" step="0.001" aria-label="Note with your right hand lowered"><output id="lowOut"></output>
-          <span class="hint">High</span><input type="range" id="highF" min="0" max="1" step="0.001" aria-label="Note with your right hand raised"><output id="highOut"></output>
+          <span class="hint">Far</span><input type="range" id="lowF" min="0" max="1" step="0.001" aria-label="Note with your right hand lowered"><output id="lowOut"></output>
+          <span class="hint">Near</span><input type="range" id="highF" min="0" max="1" step="0.001" aria-label="Note with your right hand raised"><output id="highOut"></output>
+        </div>
+        <p class="label">Distance</p>
+        <div class="pitch">
+          <button class="btn" id="setFar">Set far</button><button class="btn" id="setNear">Set near</button>
+          <output id="sizeOut"></output>
+        </div>
+        <p class="label">Tilt</p>
+        <div class="pitch">
+          <input type="range" id="tiltR" min="25" max="90" step="1" aria-label="How far to tilt a hand to reach the edge"><output id="tiltOut"></output>
+          <label class="check"><input type="checkbox" id="flipY"> Reverse up/down</label>
         </div>
         <p class="label">Notes</p>
         <label class="check"><input type="checkbox" id="semis"> Snap to semitones</label>
@@ -262,9 +273,10 @@ hr{border:0; border-top:1px solid var(--line); margin:0}
 
       <p class="note">Every point and line pulls on the sound in proportion to how close it is. Halfway between two points is an exact 50/50 mix. On a line, your hand hears the moment of the recording at the closest spot on that line. <b>Reach</b> sets how quickly a sound's pull fades with distance.</p>
       <p class="note"><b>Formants</b> measures the resonances (F1, F2, F3) in each recording and slides them smoothly between sounds, so in‑between spots are real in‑between vowels. <b>Harmonic levels</b> uses each recording's measured harmonic levels directly and averages them in dB, which keeps more of your voice's character.</p>
-      <p class="note"><b>Right hand</b> pitch: the top of the camera view plays the High note and the bottom plays the Low note, on a musical (log) scale; the scale on the right edge of the view shows where each C sits. With your right hand out of view, the pitch follows your recordings. If the app mixes up your hands, tick <b>Swap hands</b>.</p>
+      <p class="note"><b>Hand distance</b> pitch: the app measures how big your palms look (the average of the hands in view). Hold your hands where you want the lowest note and press <b>Set far</b>, then where you want the highest and press <b>Set near</b>. Notes in between follow a musical scale, shown on the right edge of the view. With no hands in view, the pitch follows your recordings.</p>
+      <p class="note"><b>Tilt</b> sets how far you tilt a hand to reach the edge of the space (±60° by default; a smaller number needs less wrist movement). <b>Reverse up/down</b> makes tilting your right hand to the right move the point down. If the app mixes up your hands, tick <b>Swap hands</b>.</p>
       <p class="note"><b>Tracker</b> chooses where hand tracking runs. <b>Processor</b> is the safe default. <b>Graphics card</b> can be faster on some computers but freezes on others; if it's too slow, the app switches back by itself. The small grey readout next to the hand label shows the tracking speed.</p>
-      <p class="note"><b>Fist</b> sets how closed your hand must be to start recording. If recordings start when you only half-close your hand, move it toward Tight; if your fist isn't noticed, move it toward Loose. The small bar next to the hand label shows how closed your hand is right now.</p>
+      <p class="note"><b>Fist</b> sets how closed each hand must be to count as a fist. If recordings start when your hands are only half-closed, move it toward Tight; if your fists aren't noticed, move it toward Loose. The labels above the camera show each hand as open or fist.</p>
     </aside>
   </div>
 </div>
@@ -659,25 +671,40 @@ async function toAFS(x, sr){
   }
 }
 
-let MIC = null, micLevel = 0;
-async function enableMic(){
+let MIC = null, micLevel = 0, micPending = null;
+const MIC_AUDIO = {echoCancellation:false, noiseSuppression:false, autoGainControl:false};
+// Connect a microphone stream to the recorder. Takes a stream that was already granted (for example together with the camera).
+function attachMic(stream){
+  const tr = stream.getAudioTracks()[0];
+  if (!tr) throw new Error('no microphone track');
+  const src = ac.createMediaStreamSource(stream), sp = ac.createScriptProcessor(1024, 1, 1), z = ac.createGain();
+  z.gain.value = 0;
+  sp.onaudioprocess = ev => {
+    const d = ev.inputBuffer.getChannelData(0); let s = 0; for (let i=0;i<d.length;i++) s += d[i]*d[i];
+    micLevel = Math.sqrt(s/d.length);
+    if (S.cap && S.cap.kind === 'mic'){ S.cap.chunks.push(new Float32Array(d)); S.cap.level = micLevel; }
+  };
+  src.connect(sp); sp.connect(z); z.connect(ac.destination);
+  // if the system or another app takes the microphone away, say so instead of asking again on our own
+  tr.addEventListener('ended', () => { if (MIC && MIC.stream === stream){ disableMic(); say('warn', 'The microphone stopped. Click Turn on microphone to use it again.'); } });
+  MIC = {stream, src, sp, z}; S.mic = 'on'; S.micErr = ''; renderSrc(); meterLoop();
+}
+// Ask for the microphone. Only one question at a time: a second call while one is open waits for the same answer.
+function enableMic(){
   ensureAudio();
-  if (MIC) return true;
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){ S.mic = 'blocked'; renderSrc(); return false; }
+  if (MIC) return Promise.resolve(true);
+  if (micPending) return micPending;
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){ S.mic = 'blocked'; renderSrc(); return Promise.resolve(false); }
   S.mic = 'asking'; renderSrc();
-  try {
-    const stream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false, noiseSuppression:false, autoGainControl:false}});
-    const src = ac.createMediaStreamSource(stream), sp = ac.createScriptProcessor(1024, 1, 1), z = ac.createGain();
-    z.gain.value = 0;
-    sp.onaudioprocess = ev => {
-      const d = ev.inputBuffer.getChannelData(0); let s = 0; for (let i=0;i<d.length;i++) s += d[i]*d[i];
-      micLevel = Math.sqrt(s/d.length);
-      if (S.cap && S.cap.kind === 'mic'){ S.cap.chunks.push(new Float32Array(d)); S.cap.level = micLevel; }
-    };
-    src.connect(sp); sp.connect(z); z.connect(ac.destination);
-    MIC = {stream, src, sp, z}; S.mic = 'on'; renderSrc(); meterLoop();
-    return true;
-  } catch(e){ S.mic = 'blocked'; renderSrc(); return false; }
+  micPending = (async () => {
+    let stream;
+    try { stream = await navigator.mediaDevices.getUserMedia({audio:MIC_AUDIO}); }
+    catch(e){ S.mic = 'blocked'; S.micErr = e && e.name || ''; renderSrc(); return false; }
+    try { attachMic(stream); return true; }
+    catch(e){ stream.getTracks().forEach(t => t.stop()); S.mic = 'error'; S.micErr = e && e.message || String(e); renderSrc(); return false; }
+  })();
+  micPending.finally(() => { micPending = null; });
+  return micPending;
 }
 function disableMic(){
   if (!MIC) return;
@@ -719,6 +746,10 @@ async function startCapture(pos, via){
   if (S.els.length >= MAXEL){ say('warn', `You've placed ${MAXEL} sounds, the most this page holds. Delete one to add another.`); return; }
   if (S.source === 'mic'){
     if (S.mic !== 'on'){
+      if (via === 'hand'){
+        if (S.mic !== 'asking') say('warn', 'The microphone is off, so nothing was recorded. Click "Turn on microphone" above, then close both fists again.');
+        return;
+      }
       const ok = await enableMic();
       if (ok) say('ok', via === 'hand' ? 'The microphone is on. Open your hand, then close your fist again while you make a sound.' : 'The microphone is on. Press and hold again while you make a sound.');
       return;
@@ -840,7 +871,7 @@ function save(){
   saveT = setTimeout(() => {
     const pack = audio => JSON.stringify({
       nextId:S.nextId, nextColor:S.nextColor, blend:S.blend, pitchMode:S.pitchMode, fixedF0:S.fixedF0, lowF:S.lowF, highF:S.highF, semis:S.semis, reach:S.reach, follow:S.follow,
-      cam:{swap:CAM.swap, mirror:CAM.mirror, skel:CAM.skel, vidA:CAM.vidA, fistOn:CAM.fistOn, delegate:CAM.delegate},
+      cam:{tiltRange:CAM.tiltRange, flipY:CAM.flipY, far:CAM.far, near:CAM.near, swap:CAM.swap, mirror:CAM.mirror, skel:CAM.skel, vidA:CAM.vidA, fistOn:CAM.fistOn, delegate:CAM.delegate},
       els:S.els.map(e => ({id:e.id, type:e.type, name:e.name, color:e.color, x:e.x, y:e.y, dur:e.dur,
         pts:e.pts ? e.pts.map(q => [r4(q[0]), r4(q[1]), Math.round(q[2]*1000)/1000]) : undefined,
         frames:e.frames.map(f => ({f0:r1(f.f0), F:f.F.map(Math.round), B:f.B.map(Math.round), lev:r1(f.lev), hdb:f.hdb.map(r1)})),
@@ -858,7 +889,9 @@ function load(){
     S.pitchMode = d.lowF && ['fixed','rec','hand'].includes(d.pitchMode) ? d.pitchMode : 'hand';
     if (d.lowF) S.lowF = d.lowF; if (d.highF) S.highF = d.highF; S.semis = !!d.semis;
     S.fixedF0 = d.fixedF0 || 140; S.reach = d.reach || 3; S.follow = d.follow !== false;
-    if (d.cam){ CAM.mirror = d.cam.mirror !== false; CAM.skel = d.cam.skel !== false; if (d.cam.vidA != null) CAM.vidA = d.cam.vidA; if (d.cam.fistOn) CAM.fistOn = d.cam.fistOn; CAM.delegate = d.cam.delegate === 'GPU' ? 'GPU' : 'CPU'; CAM.swap = !!d.cam.swap; }
+    if (d.cam){ CAM.mirror = d.cam.mirror !== false; CAM.skel = d.cam.skel !== false; if (d.cam.vidA != null) CAM.vidA = d.cam.vidA; if (d.cam.fistOn) CAM.fistOn = d.cam.fistOn; CAM.delegate = d.cam.delegate === 'GPU' ? 'GPU' : 'CPU'; CAM.swap = !!d.cam.swap;
+      if (d.cam.tiltRange) CAM.tiltRange = d.cam.tiltRange; CAM.flipY = !!d.cam.flipY;
+      if (d.cam.far && d.cam.near && d.cam.near > d.cam.far) { CAM.far = d.cam.far; CAM.near = d.cam.near; } }
     S.els = (d.els || []).filter(e => e.frames && e.frames.length).map(e => ({...e, seg: e.seg ? dec(e.seg) : new Float32Array(0)}));
   } catch(e){ S.els = []; }
 }
@@ -867,7 +900,7 @@ function load(){
 let T = {};
 function readTheme(){
   const cs = getComputedStyle(document.documentElement);
-  for (const k of ['card','ink','muted','line','accent','grid','dots','paper','rec','pitch','f-display','f-body','f-mono']) T[k] = cs.getPropertyValue('--'+k).trim();
+  for (const k of ['card','ink','muted','line','accent','grid','dots','paper','rec','pitch','rhand','f-display','f-body','f-mono']) T[k] = cs.getPropertyValue('--'+k).trim();
   const th = document.documentElement.dataset.theme;
   T.dark = th === 'dark' || (th !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
 }
@@ -876,7 +909,8 @@ function readTheme(){
 const MPV = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
 const MODEL = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
 const video = document.getElementById('cam');
-const CAM = {state:'off', stream:null, lm:null, lmDel:'', lastT:-1, raf:0, timer:0, hand:null, miss:0, rhand:null, rmiss:0, swap:false, err:'',
+const CAM = {state:'off', stream:null, lm:null, lmDel:'', lastT:-1, raf:0, timer:0, hands:{L:null, R:null}, pt:null, pitch:null, bothWas:false, swap:false, err:'',
+             tiltRange:60, flipY:false, far:0.12, near:0.32,
              mirror:true, skel:true, vidA:0.55, fistOn:1.32, delegate:'CPU',
              dirty:true, detecting:false, errN:0, lastErr:'', useCanvas:false, ms:0, nDet:0, fps:0, slow:0, lastAdvance:0, lastVT:-1, diagT:0, stalled:false};
 const DETECT_GAP = 33;        // at most ~30 tracker runs per second, so drawing and audio always get time on the main thread
@@ -923,67 +957,67 @@ function splitHands(res){
   const left = hands.find(h => h.side === 'L'), right = hands.find(h => h.side === 'R');
   return {left: left && left.L, right: right && right.L};
 }
-function onHands(res){
-  CAM.dirty = true;
-  const {left, right} = splitHands(res);
-  onPitchHand(right);
-  onCtrlHand(left);
+// Hand direction: the line from the wrist to the centre of the four knuckles, seen from your side (so Mirror doesn't change it).
+// 0° = straight up, positive = tilted to your right, negative = to your left. Pointing down clamps to ±90°.
+// It works the same for an open hand and a fist, so you can steer while both fists are closed.
+function handTilt(L, vw, vh){
+  const ku = (L[5].x + L[9].x + L[13].x + L[17].x)/4, kv = (L[5].y + L[9].y + L[13].y + L[17].y)/4;
+  const dx = -(ku - L[0].x)*vw;   // the camera looks at you, so your right is the left of the raw image
+  const dy = -(kv - L[0].y)*vh;   // up is positive
+  return clamp(Math.atan2(dx, dy)*180/Math.PI, -90, 90);
 }
-// Right hand: height → pitch. 10% from the top of the view = High note, 10% from the bottom = Low note, log scale.
+// Hand distance: palm length (wrist to each knuckle) as a share of the frame height. A closer hand looks bigger.
+function palmSize(L, vw, vh){
+  const d = i => Math.hypot((L[i].x - L[0].x)*vw, (L[i].y - L[0].y)*vh);
+  return (d(5) + d(9) + d(13) + d(17))/4/vh;
+}
+// Update one hand (key 'L' or 'R'); a hand that drops out keeps its last state for LOST_FRAMES frames.
+function trackHand(key, L, vw, vh){
+  let H = CAM.hands[key];
+  if (!L){ if (H && ++H.miss >= LOST_FRAMES) CAM.hands[key] = null; return; }
+  const tilt = handTilt(L, vw, vh), ls = Math.log(Math.max(1e-4, palmSize(L, vw, vh))), curl = curlRatio(L, vw, vh);
+  if (!H) H = CAM.hands[key] = {fist:false, n:0, tilt, ls};
+  H.miss = 0;
+  H.tilt += 0.5*(tilt - H.tilt);
+  H.ls += 0.35*(ls - H.ls); H.size = Math.exp(H.ls);
+  H.curl = curl; H.pts = L.map(q => camMap(q.x, q.y));
+  const want = H.fist ? curl < CAM.fistOn + FIST_GAP : curl < CAM.fistOn;
+  if (want !== H.fist){ if (++H.n >= FIST_FRAMES){ H.fist = want; H.n = 0; } } else H.n = 0;
+}
+// Pitch from distance: hand size between the Far and Near calibrations → Low to High note, log scale both ways.
 const pitchAt = t => S.lowF * (S.highF/S.lowF)**t;
 const tOfPitch = f => Math.log(f/S.lowF)/Math.log(S.highF/S.lowF);
-function onPitchHand(L){
-  if (!L){
-    if (CAM.rhand && ++CAM.rmiss >= LOST_FRAMES){ CAM.rhand = null; if (S.handF0){ S.handF0 = null; update(); } }
-    return;
-  }
-  CAM.rmiss = 0;
-  let u = 0, v = 0; [0,5,9,13,17].forEach(i => { u += L[i].x; v += L[i].y; }); u /= 5; v /= 5;
-  const m = camMap(u, v), y = clamp(m.y/ASPECT, 0, 1);
-  const R = CAM.rhand || (CAM.rhand = {y});
-  R.y += 0.5*(y - R.y);
-  R.p = {x:clamp(m.x, 0, 1), y:clamp(m.y, 0, ASPECT)};
-  R.pts = L.map(q => camMap(q.x, q.y));
-  R.t = clamp((0.9 - R.y)/0.8, 0, 1);
-  let f = pitchAt(R.t);
-  if (S.semis) f = 440 * 2**(Math.round(12*Math.log2(f/440))/12);
-  R.f = f;
-  if (S.handF0 !== f){ S.handF0 = f; update(); }
-}
-// Left hand: fist records, open hand listens (everything the single hand did before)
-function onCtrlHand(L){
-  if (!L){ handMissing(); return; }
-  CAM.miss = 0;
+function onHands(res){
+  CAM.dirty = true;
   const vw = video.videoWidth || 640, vh = video.videoHeight || 480;
-  const curl = curlRatio(L, vw, vh);
-  // palm centre: wrist and the four knuckles; it barely moves when the fingers close
-  let u = 0, v = 0; [0,5,9,13,17].forEach(i => { u += L[i].x; v += L[i].y; }); u /= 5; v /= 5;
-  const m = camMap(u, v), pos = {x:clamp(m.x, 0, 1), y:clamp(m.y, 0, ASPECT)};
-  let H = CAM.hand;
-  if (!H) H = CAM.hand = {fist:false, n:0, p:pos};
-  H.p = {x: H.p.x + 0.6*(pos.x - H.p.x), y: H.p.y + 0.6*(pos.y - H.p.y)};
-  H.pts = L.map(q => camMap(q.x, q.y)); H.curl = curl;
-  const want = H.fist ? curl < CAM.fistOn + FIST_GAP : curl < CAM.fistOn;
-  if (want !== H.fist){
-    if (++H.n >= FIST_FRAMES){ H.fist = want; H.n = 0; want ? fistClosed() : fistOpened(); }
-  } else H.n = 0;
-  const recording = S.cap && S.cap.via === 'hand';
-  if (recording){ addCapPoint(H.p); S.handOn = false; }
-  else if (H.fist && S.mode === 'record'){ S.handOn = false; gate(); }
-  else if (!S.trace){ S.handOn = true; S.p = H.p; update(); }
-}
-function fistClosed(){
-  ensureAudio();
-  if (S.mode !== 'record' || S.cap) return;
-  S.handOn = false; gate();
-  startCapture(CAM.hand.p, 'hand');
-}
-function fistOpened(){ if (S.cap && S.cap.via === 'hand') finishCapture(); }
-function handMissing(){
-  if (!CAM.hand) return;
-  if (++CAM.miss < LOST_FRAMES) return;
-  if (S.cap && S.cap.via === 'hand') finishCapture();
-  CAM.hand = null; S.handOn = false; gate();
+  const {left, right} = splitHands(res);
+  trackHand('L', left, vw, vh); trackHand('R', right, vw, vh);
+  const HL = CAM.hands.L, HR = CAM.hands.R, vis = [HL, HR].filter(Boolean);
+  // pitch: average distance of the hands in view
+  if (vis.length){
+    const size = Math.exp(vis.reduce((a, h) => a + h.ls, 0)/vis.length);
+    const t = clamp(Math.log(size/CAM.far)/Math.log(CAM.near/CAM.far), 0, 1);
+    let f = pitchAt(t);
+    if (S.semis) f = 440 * 2**(Math.round(12*Math.log2(f/440))/12);
+    CAM.pitch = {t, f, size}; S.handF0 = f;
+  } else { CAM.pitch = null; S.handF0 = null; }
+  // the point: left hand's direction → x, right hand's direction → y
+  if (HL && HR){
+    const r = 2*CAM.tiltRange, sy = CAM.flipY ? -1 : 1;
+    CAM.pt = {x: clamp(0.5 + HL.tilt/r, 0, 1), y: clamp(0.5 - sy*HR.tilt/r, 0, 1)*ASPECT};
+  } else CAM.pt = null;
+  // record while both fists are closed; opening either hand (or losing it) stops
+  const both = !!(HL && HR && HL.fist && HR.fist), recording = S.cap && S.cap.via === 'hand';
+  if (recording){
+    if (!both) finishCapture(); else if (CAM.pt) addCapPoint(CAM.pt);
+    S.handOn = false;
+  } else if (both && S.mode === 'record'){
+    S.handOn = false; gate();
+    if (!CAM.bothWas && !S.busy){ ensureAudio(); startCapture(CAM.pt, 'hand'); }   // only at the moment both close
+  } else if (CAM.pt && !S.trace){ S.handOn = true; S.p = CAM.pt; }
+  else S.handOn = false;
+  CAM.bothWas = both;
+  update();
 }
 // Tracking runs on its own timer (≤ 30 times a second), separate from drawing, so a slow tracker can't starve the page.
 function detectLoop(){
@@ -1073,7 +1107,18 @@ async function startCam(){
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){ CAM.state = 'blocked'; CAM.err = 'no camera API'; renderCam(); return; }
   CAM.state = 'asking'; renderCam();
   try {
-    CAM.stream = await navigator.mediaDevices.getUserMedia({video:{width:{ideal:640}, height:{ideal:480}, frameRate:{ideal:30, max:30}, facingMode:'user'}, audio:false});
+    // ask for the microphone in the same question as the camera, so there is only one prompt
+    const wantMic = S.source === 'mic' && !MIC && !micPending;
+    const vcon = {width:{ideal:640}, height:{ideal:480}, frameRate:{ideal:30, max:30}, facingMode:'user'};
+    let both = null;
+    if (wantMic){ try { both = await navigator.mediaDevices.getUserMedia({video:vcon, audio:MIC_AUDIO}); } catch(e){ both = null; } }
+    if (both){
+      CAM.stream = new MediaStream(both.getVideoTracks());
+      try { attachMic(new MediaStream(both.getAudioTracks())); }
+      catch(e){ both.getAudioTracks().forEach(t => t.stop()); S.mic = 'error'; S.micErr = e && e.message || String(e); renderSrc(); }
+    } else {
+      CAM.stream = await navigator.mediaDevices.getUserMedia({video:vcon, audio:false});
+    }
   } catch(e){ CAM.state = 'blocked'; CAM.err = e && e.name || ''; renderCam(); return; }
   video.srcObject = CAM.stream; video.hidden = false; applyVideoLook();
   try { await video.play(); } catch(e){}
@@ -1085,7 +1130,7 @@ async function startCam(){
   }
   if (!CAM.stream) return;            // stopped while loading
   CAM.state = 'on'; renderCam(); detectLoop();
-  if (S.source === 'mic' && S.mic !== 'on') enableMic();
+  // no second question here: if the microphone wasn't granted with the camera, the "Turn on microphone" button asks for it
 }
 function stopStream(){
   cancelAnimationFrame(CAM.raf); clearTimeout(CAM.timer);
@@ -1095,34 +1140,45 @@ function stopStream(){
 function stopCam(){
   stopStream(); CAM.state = 'off';
   if (S.cap && S.cap.via === 'hand') finishCapture();
-  CAM.hand = null; S.handOn = false; gate(); renderCam(); update(); draw();
+  CAM.hands = {L:null, R:null}; CAM.pt = null; CAM.pitch = null; S.handF0 = null; S.handOn = false; gate(); renderCam(); update(); draw();
 }
 function applyVideoLook(){ video.style.opacity = Math.max(0.05, CAM.vidA); video.classList.toggle('mirror', CAM.mirror); }
 // Chrome may pause a muted video on its own; keep the camera playing while it's on
 video.addEventListener('pause', () => { if (CAM.stream) video.play().catch(() => {}); });
+const tiltTxt = a => Math.abs(a) < 3 ? 'straight up' : `${Math.round(Math.abs(a))}° ${a > 0 ? 'right' : 'left'}`;
 function handState(){
-  const H = CAM.hand;
-  if (!H) return {k:'none', t:'Left hand not in view'};
-  if (S.mode !== 'record') return {k:'open', t:'Left · listening'};
-  if (S.cap && S.cap.via === 'hand') return {k:'fist', t:'Left · fist · recording'};
-  if (H.fist) return {k:'fist', t: S.source === 'mic' && S.mic !== 'on' ? 'Left · fist · microphone is off' : S.busy ? 'Left · fist · measuring…' : 'Left · fist'};
-  return {k:'open', t:'Left · open · listening'};
+  const HL = CAM.hands.L, HR = CAM.hands.R;
+  if (S.cap && S.cap.via === 'hand') return {k:'fist', t:'Both fists · recording'};
+  if (!HL && !HR) return {k:'none', t:'Show both hands'};
+  if (!HL || !HR) return {k:'none', t:`Show your ${HL ? 'right' : 'left'} hand too`};
+  if (HL.fist && HR.fist && S.mode === 'record')
+    return {k:'fist', t: S.source === 'mic' && S.mic !== 'on' ? 'Both fists · microphone is off' : S.busy ? 'Both fists · measuring…' : 'Both fists'};
+  return {k:'open', t:'Listening'};
+}
+function sideState(key){
+  const H = CAM.hands[key], name = key === 'L' ? 'Left' : 'Right', axis = key === 'L' ? '↔' : '↕';
+  if (!H) return {k:'none', t:`${name} hand not in view`};
+  return {k: H.fist ? 'fist' : key === 'L' ? 'open' : 'rhand', t:`${name} ${axis} ${tiltTxt(H.tilt)} · ${H.fist ? 'fist' : 'open'}`};
 }
 function rightState(){
-  const R = CAM.rhand;
-  if (S.pitchMode !== 'hand') return {k:'off', t:'Right hand pitch is off · click to turn on'};
-  if (!R) return {k:'none', t:'Right hand not in view'};
-  return {k:'pitch', t:`Right · ${Math.round(R.f)} Hz · ${noteName(R.f)}`};
+  if (S.pitchMode !== 'hand') return {k:'off', t:'Distance pitch is off · click to turn on'};
+  if (!CAM.pitch) return {k:'none', t:'Pitch · no hands in view'};
+  return {k:'pitch', t:`Pitch · ${Math.round(CAM.pitch.f)} Hz · ${noteName(CAM.pitch.f)}`};
 }
-let chipKey = '', rChipKey = '';
+let chipKey = '', rChipKey = '', sideKeys = {L:'', R:''};
 function renderHandChip(){
   const chip = document.getElementById('handChip'); if (!chip) return;
   const st = handState(), key = st.k + st.t;
   if (key !== chipKey){ chipKey = key; chip.className = 'hchip ' + st.k; chip.textContent = st.t; }
   const rc = document.getElementById('rChip');
   if (rc){ const r = rightState(), rk = r.k + r.t; if (rk !== rChipKey){ rChipKey = rk; rc.className = 'hchip ' + r.k; rc.textContent = r.t; } }
-  const m = document.getElementById('curlM');
-  if (m){ const c = CAM.hand ? CAM.hand.curl : 2.1; m.style.width = (clamp((2.1 - c)/(2.1 - 0.9), 0, 1)*100).toFixed(0) + '%'; }
+  ['L','R'].forEach(k => {
+    const el = document.getElementById(k === 'L' ? 'lChip' : 'rhChip'); if (!el) return;
+    const st2 = sideState(k), kk = st2.k + st2.t;
+    if (kk !== sideKeys[k]){ sideKeys[k] = kk; el.className = 'hchip ' + st2.k; el.textContent = st2.t; }
+  });
+  const sz = document.getElementById('sizeOut');
+  if (sz) sz.textContent = CAM.pitch ? `now ${CAM.pitch.size.toFixed(2)} · far ${CAM.far.toFixed(2)} · near ${CAM.near.toFixed(2)}` : `far ${CAM.far.toFixed(2)} · near ${CAM.near.toFixed(2)}`;
 }
 
 // ---------- Drawing ----------
@@ -1208,25 +1264,33 @@ function draw(){
     x.textAlign = right ? 'left' : 'right';
     label(x, short(el.name), right ? q.x + r + 6 : q.x - r - 6, q.y);
   }
-  // tracked hand
-  const H = CAM.hand;
-  if (camOn && H && H.pts && CAM.skel){
-    const red = H.fist && S.mode === 'record';
-    x.strokeStyle = red ? T.rec : T.card; x.globalAlpha = 0.75; x.lineWidth = 2; x.lineCap = 'round';
-    x.beginPath();
-    BONES.forEach(([a,b]) => { const p = px(H.pts[a]), q = px(H.pts[b]); x.moveTo(p.x,p.y); x.lineTo(q.x,q.y); });
-    x.stroke();
-    x.fillStyle = red ? T.rec : T.accent;
-    H.pts.forEach(q => { const p = px(q); x.beginPath(); x.arc(p.x, p.y, 2.6, 0, 7); x.fill(); });
+  // both hands: skeleton (left blue, right amber, red as a fist) and an arrow along the direction each one sets
+  const drawHand = (H, col) => {
+    if (!H || !H.pts) return;
+    const c = H.fist ? T.rec : col;
+    if (CAM.skel){
+      x.strokeStyle = c; x.globalAlpha = 0.8; x.lineWidth = 2; x.lineCap = 'round';
+      x.beginPath(); BONES.forEach(([a,b]) => { const p = px(H.pts[a]), q = px(H.pts[b]); x.moveTo(p.x,p.y); x.lineTo(q.x,q.y); }); x.stroke();
+      x.fillStyle = c; H.pts.forEach(q => { const p = px(q); x.beginPath(); x.arc(p.x, p.y, 2.6, 0, 7); x.fill(); });
+    }
+    // arrow from the wrist along the measured direction (drawn as you see it on screen)
+    const wr = px(H.pts[0]), a = H.tilt*Math.PI/180, sx = CAM.mirror ? 1 : -1, len = 70;
+    const ex = wr.x + sx*Math.sin(a)*len, ey = wr.y - Math.cos(a)*len;
+    x.globalAlpha = 1; x.strokeStyle = c; x.lineWidth = 3.5;
+    x.beginPath(); x.moveTo(wr.x, wr.y); x.lineTo(ex, ey); x.stroke();
+    const ang = Math.atan2(ey - wr.y, ex - wr.x); x.fillStyle = c; x.beginPath();
+    x.moveTo(ex + 10*Math.cos(ang), ey + 10*Math.sin(ang));
+    x.lineTo(ex + 8*Math.cos(ang+2.5), ey + 8*Math.sin(ang+2.5)); x.lineTo(ex + 8*Math.cos(ang-2.5), ey + 8*Math.sin(ang-2.5)); x.closePath(); x.fill();
     x.globalAlpha = 1;
-  }
-  // right hand and the pitch scale on the right edge
-  const R = CAM.rhand;
-  if (camOn && R && R.pts && CAM.skel){
-    x.strokeStyle = T.pitch; x.globalAlpha = 0.8; x.lineWidth = 2; x.lineCap = 'round';
-    x.beginPath(); BONES.forEach(([a,b]) => { const p = px(R.pts[a]), q = px(R.pts[b]); x.moveTo(p.x,p.y); x.lineTo(q.x,q.y); }); x.stroke();
-    x.fillStyle = T.pitch; R.pts.forEach(q => { const p = px(q); x.beginPath(); x.arc(p.x, p.y, 2.6, 0, 7); x.fill(); });
-    x.globalAlpha = 1;
+  };
+  if (camOn){ drawHand(CAM.hands.L, T.accent); drawHand(CAM.hands.R, T.rhand); }
+  // guide lines through the point: vertical = left hand (x), horizontal = right hand (y)
+  if (camOn && CAM.pt){
+    const P = px(CAM.pt);
+    x.setLineDash([6,6]); x.lineWidth = 1.5; x.globalAlpha = 0.7;
+    x.strokeStyle = T.accent; x.beginPath(); x.moveTo(P.x, 0); x.lineTo(P.x, h); x.stroke();
+    x.strokeStyle = T.rhand; x.beginPath(); x.moveTo(0, P.y); x.lineTo(w, P.y); x.stroke();
+    x.setLineDash([]); x.globalAlpha = 1;
   }
   if (camOn && S.pitchMode === 'hand') drawPitchScale(x, w, h);
   // pull of each sound on the listening point
@@ -1250,16 +1314,16 @@ function draw(){
       x.setLineDash(heard ? [] : [3,4]); x.beginPath(); x.moveTo(a.x,a.y); x.lineTo(b.x,b.y); x.stroke();
     }
     x.setLineDash([]); x.globalAlpha = 1;
-    const z = px(S.cap.via === 'hand' && H ? H.p : P[P.length-1]), lv = Math.min(1, S.cap.level*12);
+    const z = px(S.cap.via === 'hand' && CAM.pt ? CAM.pt : P[P.length-1]), lv = Math.min(1, S.cap.level*12);
     x.strokeStyle = T.rec; x.lineWidth = 2; x.beginPath(); x.arc(z.x, z.y, 10 + 14*lv, 0, 7); x.stroke();
     x.fillStyle = T.rec; x.beginPath(); x.arc(z.x, z.y, 6, 0, 7); x.fill();
     x.font = `600 12px ${T['f-mono']}`; x.textAlign = 'left'; x.textBaseline = 'bottom';
     x.lineWidth = 4; x.strokeStyle = T.card; const txt = `● ${t.toFixed(1)} s${S.cap.level > LIVE_THR ? '' : ' · no sound yet'}`;
     const tx = Math.min(w-150, z.x + 14), ty = Math.max(14, z.y - 12);
     x.strokeText(txt, tx, ty); x.fillStyle = T.rec; x.fillText(txt, tx, ty);
-  } else if (camOn && H && H.fist && S.mode === 'record'){
-    // fist closed but not recording (microphone off, or still measuring the last sound)
-    const z = px(H.p);
+  } else if (camOn && CAM.pt && CAM.hands.L.fist && CAM.hands.R.fist && S.mode === 'record'){
+    // both fists closed but not recording (microphone off, or still measuring the last sound)
+    const z = px(CAM.pt);
     x.strokeStyle = T.rec; x.lineWidth = 2; x.setLineDash([4,4]); x.beginPath(); x.arc(z.x, z.y, 14, 0, 7); x.stroke(); x.setLineDash([]);
   }
   // listening cursor
@@ -1273,8 +1337,8 @@ function draw(){
     x.font = `italic 20px ${T['f-display']}`; label(x, 'An empty space for your sounds', w/2, h/2 - 26);
     x.font = `14px ${T['f-body']}`;
     if (camOn){
-      label(x, 'Close your left fist and make a sound to place it here.', w/2, h/2 + 4);
-      label(x, 'Move the fist while you sound to draw a line. Open your hand to stop.', w/2, h/2 + 26);
+      label(x, 'Tilt your hands to aim the point, then close both fists and make a sound.', w/2, h/2 + 4);
+      label(x, 'Keep tilting while you sound to draw a line. Open a hand to stop.', w/2, h/2 + 26);
     } else {
       label(x, 'Start the camera to place sounds with your fist,', w/2, h/2 + 4);
       label(x, 'or press and hold here with the mouse while making a sound.', w/2, h/2 + 26);
@@ -1283,7 +1347,7 @@ function draw(){
 }
 
 function drawPitchScale(x, w, h){
-  const X = w - 22, yOf = t => h*(0.9 - 0.8*t), R = CAM.rhand;
+  const X = w - 22, yOf = t => h*(0.9 - 0.8*t), R = CAM.pitch;
   x.globalAlpha = 0.85; x.strokeStyle = T.pitch; x.lineWidth = 3; x.lineCap = 'round';
   x.beginPath(); x.moveTo(X, yOf(0)); x.lineTo(X, yOf(1)); x.stroke();
   x.font = `600 11px ${T['f-mono']}`; x.textAlign = 'right'; x.textBaseline = 'middle';
@@ -1293,7 +1357,8 @@ function drawPitchScale(x, w, h){
     x.lineWidth = isC ? 2 : 1; x.beginPath(); x.moveTo(X - (isC ? 8 : 4), y); x.lineTo(X, y); x.stroke();
     if (isC) label(x, noteName(f), X - 11, y);
   }
-  x.globalAlpha = 1;
+  x.globalAlpha = 1; x.font = `600 11px ${T['f-body']}`; x.textAlign = 'right';
+  label(x, 'closer', X + 6, yOf(1) - 14); label(x, 'further', X + 6, yOf(0) + 14);
   if (R){
     const y = yOf(R.t);
     x.fillStyle = T.pitch; x.strokeStyle = T.card; x.lineWidth = 2;
@@ -1391,7 +1456,7 @@ function renderReadouts(){
   });
   if (S.pitchMode === 'rec') $('pitchOut').textContent = cur.none ? 'follows your recordings' : `${Math.round(cur.f0)} Hz · ${noteName(cur.f0)}`;
   if (S.pitchMode === 'hand') $('pitchOut').textContent = S.handF0 ? `${Math.round(S.handF0)} Hz · ${noteName(S.handF0)}`
-    : cur.none ? 'raise or lower your right hand' : `${Math.round(cur.f0)} Hz · from recordings (right hand not in view)`;
+    : cur.none ? 'move your hands closer or further' : `${Math.round(cur.f0)} Hz · from recordings (no hands in view)`;
 }
 
 // The space redraws every frame it changes; the side panels (chart, waveform, readouts) at most ~16 times a second.
@@ -1413,14 +1478,14 @@ function say(kind, text){
 }
 function hideSay(){ $('status').hidden = true; }
 function renderCam(){
-  const el = $('camline'); chipKey = ''; rChipKey = '';
+  const el = $('camline'); chipKey = ''; rChipKey = ''; sideKeys = {L:'', R:''};
   const st = CAM.state;
-  if (st === 'on') el.innerHTML = `<span><b>Camera on</b></span><span class="hchip" id="handChip"></span><span class="curlbox">open<span class="lvl curl"><i id="curlM"></i></span>fist</span><span class="hchip" id="rChip"></span><span class="diag" id="diag"></span><button class="btn" id="camOff">Stop camera</button><span class="status warn" id="camErr" hidden></span>`;
+  if (st === 'on') el.innerHTML = `<span><b>Camera on</b></span><span class="hchip" id="handChip"></span><span class="hchip" id="lChip"></span><span class="hchip" id="rhChip"></span><span class="hchip" id="rChip"></span><span class="diag" id="diag"></span><button class="btn" id="camOff">Stop camera</button><span class="status warn" id="camErr" hidden></span>`;
   else if (st === 'asking') el.innerHTML = '<span>Waiting for permission to use the camera…</span>';
   else if (st === 'loading') el.innerHTML = '<span><b>Camera on.</b> Loading the hand tracker…</span>';
   else if (st === 'blocked') el.innerHTML = `<span>The camera isn't available${CAM.err ? ` (${esc(CAM.err)})` : ''}. Open this file in Chrome or Edge, allow the camera from the address-bar icon, and close other apps that use the camera. Pages shown inside Claude can't use it.</span><button class="btn" id="camOn">Try again</button>`;
   else if (st === 'nomodel') el.innerHTML = `<span>Couldn't load the hand tracker. It downloads from cdn.jsdelivr.net and storage.googleapis.com the first time, so this needs an internet connection.</span><button class="btn" id="camOn">Try again</button>`;
-  else el.innerHTML = `<button class="btn primary" id="camOn">Start camera</button><span>Left hand: fist to record, open hand to listen. Right hand: height sets the pitch. The microphone turns on with the camera.</span>`;
+  else el.innerHTML = `<button class="btn primary" id="camOn">Start camera</button><span>Tilt your left hand for left/right and your right hand for up/down; both fists record; hands closer to the camera play higher. The microphone turns on with the camera.</span>`;
   const on = $('camOn'); on && on.addEventListener('click', startCam);
   const rc = $('rChip'); rc && rc.addEventListener('click', () => { if (S.pitchMode !== 'hand') setPitchMode('hand'); });
   const off = $('camOff'); off && off.addEventListener('click', stopCam);
@@ -1431,7 +1496,8 @@ function renderSrc(){
   if (S.source === 'mic'){
     if (S.mic === 'on') el.innerHTML = `<span><b>Microphone on</b></span><span class="lvl"><i></i></span><button class="btn" id="micOff">Turn off</button>`;
     else if (S.mic === 'asking') el.innerHTML = '<span>Waiting for permission to use the microphone…</span>';
-    else if (S.mic === 'blocked') el.innerHTML = `<span>The microphone isn't available here. Open this file in Chrome, Edge or Firefox and allow the microphone, or switch to <b>Audio file</b>.</span><button class="btn" id="toFile">Use an audio file</button>`;
+    else if (S.mic === 'blocked') el.innerHTML = `<span>The microphone wasn't allowed${S.micErr ? ` (${esc(S.micErr)})` : ''}. Allow it in the browser's prompt or its website settings, or switch to <b>Audio file</b>.</span><button class="btn" id="micOn">Try again</button><button class="btn" id="toFile">Use an audio file</button>`;
+    else if (S.mic === 'error') el.innerHTML = `<span>The microphone was allowed but couldn't be connected${S.micErr ? ` (${esc(S.micErr)})` : ''}.</span><button class="btn" id="micOn">Try again</button><button class="btn" id="toFile">Use an audio file</button>`;
     else el.innerHTML = `<span>Microphone off.</span><button class="btn" id="micOn">Turn on microphone</button>`;
   } else {
     el.innerHTML = S.clip
@@ -1446,7 +1512,7 @@ function renderSrc(){
 function renderHint(){
   $('hint').innerHTML = S.mode === 'record'
     ? (S.source === 'mic'
-      ? '<b>Left hand:</b> close your fist, then make a sound. Keep the fist still for a point, or move it while you sound to draw a line; the start of the line holds the start of your sound and the end holds the end. Open your hand to stop. Wave an open hand to listen. <b>Right hand:</b> raise for higher notes, lower for lower notes. <b>With the mouse:</b> press and hold for a point, drag for a line, hover to listen. Silence at either end is trimmed, and nothing is placed if no sound was heard.'
+      ? '<b>Aim:</b> left hand tilt → left/right, right hand tilt → up/down (tilt right = up). <b>Record:</b> close both fists, then make a sound. Hold your tilt still for a point, or keep tilting while you sound to draw a line; the start of the line holds the start of your sound and the end holds the end. Open either hand to stop. <b>Listen:</b> open hands play the blend at the point. <b>Pitch:</b> hands closer = higher. <b>With the mouse:</b> press and hold for a point, drag for a line, hover to listen. Silence at either end is trimmed, and nothing is placed if no sound was heard.'
       : '<b>Audio file.</b> Close your fist (or press on the space) and the file plays from the start. Keep still for a point, or move for a line; whatever plays while the fist is closed becomes that point or line. Wave an open hand to listen.')
     : '<b>Listen only.</b> Nothing is recorded: an open hand or a fist both just listen, and you can press and drag with the mouse or a finger to listen too.';
   spaceC.className = S.mode === 'record' ? 'rec' : 'listen';
@@ -1583,7 +1649,21 @@ $('highF').addEventListener('input', e => {
   showRange(); CAM.dirty = true; save();
 });
 $('semis').addEventListener('change', e => { S.semis = e.target.checked; save(); });
-$('swap').addEventListener('change', e => { CAM.swap = e.target.checked; CAM.hand = null; CAM.rhand = null; S.handF0 = null; if (S.cap && S.cap.via === 'hand') finishCapture(); update(); save(); });
+$('swap').addEventListener('change', e => { CAM.swap = e.target.checked; CAM.hands = {L:null, R:null}; CAM.pt = null; S.handF0 = null; if (S.cap && S.cap.via === 'hand') finishCapture(); update(); save(); });
+// distance calibration: hold your hands where you want the lowest / highest note and press the button
+function calib(which){
+  if (!CAM.pitch){ say('warn', 'Show your hands to the camera first, then press the button.'); return; }
+  const s0 = CAM.pitch.size;
+  if (which === 'far'){ CAM.far = s0; if (CAM.near < CAM.far*1.3) CAM.near = CAM.far*1.3; }
+  else { CAM.near = s0; if (CAM.far > CAM.near/1.3) CAM.far = CAM.near/1.3; }
+  say('ok', which === 'far' ? 'Saved: this distance now plays the lowest note.' : 'Saved: this distance now plays the highest note.');
+  save();
+}
+$('setFar').addEventListener('click', () => calib('far'));
+$('setNear').addEventListener('click', () => calib('near'));
+const showTilt = () => $('tiltOut').textContent = `±${CAM.tiltRange}° reaches the edge`;
+$('tiltR').addEventListener('input', e => { CAM.tiltRange = +e.target.value; showTilt(); save(); });
+$('flipY').addEventListener('change', e => { CAM.flipY = e.target.checked; save(); });
 $('pitch').addEventListener('input', e => {
   S.fixedF0 = PMIN * (PMAX/PMIN)**(+e.target.value);
   $('pitchOut').textContent = `${Math.round(S.fixedF0)} Hz · ${noteName(S.fixedF0)}`; update(); save();
@@ -1591,7 +1671,7 @@ $('pitch').addEventListener('input', e => {
 $('reach').addEventListener('input', e => { S.reach = +e.target.value; fieldDirty = true; update(); save(); });
 $('follow').addEventListener('change', e => { S.follow = e.target.checked; update(); save(); });
 $('vib').addEventListener('change', e => { S.vib = e.target.checked; update(); });
-$('mirror').addEventListener('change', e => { CAM.mirror = e.target.checked; CAM.hand = null; applyVideoLook(); draw(); save(); });
+$('mirror').addEventListener('change', e => { CAM.mirror = e.target.checked; applyVideoLook(); draw(); save(); });
 $('skel').addEventListener('change', e => { CAM.skel = e.target.checked; draw(); save(); });
 $('vidA').addEventListener('input', e => { CAM.vidA = +e.target.value; applyVideoLook(); save(); });
 seg('segDel', v => switchDelegate(v));
@@ -1615,6 +1695,7 @@ $('pitch').value = Math.log(S.fixedF0/PMIN)/Math.log(PMAX/PMIN);
 if (S.pitchMode === 'fixed') $('pitchOut').textContent = `${Math.round(S.fixedF0)} Hz · ${noteName(S.fixedF0)}`;
 $('reach').value = S.reach; $('follow').checked = S.follow;
 $('lowF').value = toSl(S.lowF, LO); $('highF').value = toSl(S.highF, HI); $('semis').checked = S.semis; $('swap').checked = CAM.swap; showRange();
+$('tiltR').value = CAM.tiltRange; $('flipY').checked = CAM.flipY; showTilt();
 $('mirror').checked = CAM.mirror; $('skel').checked = CAM.skel; $('vidA').value = CAM.vidA; $('fistT').value = CAM.fistOn; pressSeg('segDel', CAM.delegate);
 setHoverOn(true); renderCam(); renderSrc(); renderHint(); buildList(); update();
 })();

@@ -36,7 +36,7 @@ A webcam tracks both hands: the right hand's pointing direction sets the pitch a
 [Open the app](apps/hand-theremin/index.html) · [Notes](notes/hand-theremin.md) · [Watch on YouTube](https://youtu.be/4UiIoKLFAgw)
 
 ## Gesture Blend Map
-The camera version of Vowel Blend Map. Close your left fist while making a sound to place it (still for a point, moving for a line), wave an open left hand to hear the blend at that spot, and raise or lower your right hand to set the pitch.
+The camera version of Vowel Blend Map. Tilt your left hand to aim left/right and your right hand to aim up/down; close both fists while making a sound to record it at that spot (hold still for a point, keep tilting for a line). Open hands play the blend at the point, and moving your hands closer to the camera raises the pitch.
 
 [Open the app](apps/gesture-blend-map/index.html) · [Notes](notes/gesture-blend-map.md)
 
