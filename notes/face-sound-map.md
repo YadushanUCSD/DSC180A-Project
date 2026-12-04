@@ -21,7 +21,7 @@ Each sound you record is learned together with the face you make while recording
 ## Tests (headless Chrome, fake mic + fake blendshapes, 2026-12-01)
 - Rest face auto-learned; "a" recorded with an open-jaw face → vowel ɑ, 130 Hz, F 753/1080/2442; synthetic hiss with a smile face → fricative, 100% noise.
 - Open-jaw face plays "ah" (0% noise), smile face plays the fricative (100% noise), rest face silent; tap-to-start/tap-to-stop works; save + reload keeps sounds and rest face; no JS errors.
-- Not yet tested with a real camera.
+- Real camera test (2026-12-03): tested by the author with his own face and webcam; learned sounds play back when their faces are made again.
 
 ## Ideas
 Blending between neighbouring faces (weighted by face distance) for transitions; per-frame face↔sound matching for recordings that change over time (s → a); per-sound match radius; show which face movements separate two confusable sounds.
