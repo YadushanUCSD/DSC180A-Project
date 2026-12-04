@@ -12,7 +12,7 @@
 :root{
   --paper:#f2f3f7; --card:#ffffff; --ink:#1a2132; --muted:#5b6377; --line:#d7dbe5;
   --accent:#2f43c0; --accent-ink:#ffffff; --accent-soft:#e4e7fa; --grid:#e6e9f0; --dots:#c9cedb;
-  --rec:#d23a3f; --pitch:#7b4fd0; --pitch-soft:#efe8fd; --rhand:#c27a12; --rhand-soft:#fbecd3; --warn-bg:#fdf1e3; --warn-ink:#7a4510; --ok-bg:#e7f4ec; --ok-ink:#1f6b3d;
+  --rec:#d23a3f; --pitch:#7b4fd0; --pitch-soft:#efe8fd; --rhand:#c27a12; --rhand-soft:#fbecd3; --noise:#1f8a7a; --warn-bg:#fdf1e3; --warn-ink:#7a4510; --ok-bg:#e7f4ec; --ok-ink:#1f6b3d;
   --f-display:"Gentium Book Plus","Charis SIL","Noto Serif","Times New Roman",serif;
   --f-body:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif;
   --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
@@ -21,13 +21,13 @@
   :root:not([data-theme="light"]){
     --paper:#0f1219; --card:#171b25; --ink:#e6e8ef; --muted:#9ba2b4; --line:#2b3142;
     --accent:#8e9cff; --accent-ink:#0f1219; --accent-soft:#232a47; --grid:#1f2431; --dots:#343b4e;
-    --rec:#ff6b6f; --pitch:#b99bff; --pitch-soft:#2c2346; --rhand:#f2b45a; --rhand-soft:#3a2c14; --warn-bg:#2e2416; --warn-ink:#f2c48d; --ok-bg:#16291e; --ok-ink:#8fd6a8; color-scheme:dark;
+    --rec:#ff6b6f; --pitch:#b99bff; --pitch-soft:#2c2346; --rhand:#f2b45a; --rhand-soft:#3a2c14; --noise:#5ccbb8; --warn-bg:#2e2416; --warn-ink:#f2c48d; --ok-bg:#16291e; --ok-ink:#8fd6a8; color-scheme:dark;
   }
 }
 :root[data-theme="dark"]{
   --paper:#0f1219; --card:#171b25; --ink:#e6e8ef; --muted:#9ba2b4; --line:#2b3142;
   --accent:#8e9cff; --accent-ink:#0f1219; --accent-soft:#232a47; --grid:#1f2431; --dots:#343b4e;
-  --rec:#ff6b6f; --pitch:#b99bff; --pitch-soft:#2c2346; --rhand:#f2b45a; --rhand-soft:#3a2c14; --warn-bg:#2e2416; --warn-ink:#f2c48d; --ok-bg:#16291e; --ok-ink:#8fd6a8; color-scheme:dark;
+  --rec:#ff6b6f; --pitch:#b99bff; --pitch-soft:#2c2346; --rhand:#f2b45a; --rhand-soft:#3a2c14; --noise:#5ccbb8; --warn-bg:#2e2416; --warn-ink:#f2c48d; --ok-bg:#16291e; --ok-ink:#8fd6a8; color-scheme:dark;
 }
 *{box-sizing:border-box}
 body{
@@ -150,7 +150,7 @@ hr{border:0; border-top:1px solid var(--line); margin:0}
 <div class="wrap">
   <header>
     <h1>Gesture Blend Map <span>— place sounds with your hands</span></h1>
-    <p>Your webcam watches both hands, and their direction aims a point. <b>Left hand</b> tilted left or right moves the point left or right (straight up = the middle). <b>Right hand</b> tilted right or left moves it up or down. <b>Close both fists</b> and make a sound to record it at the point; keep tilting while you sound to draw a line, and open a hand to stop. With open hands you hear the blend of your sounds at the point. <b>Hands closer to the camera</b> play higher notes; further away, lower notes.</p>
+    <p>Your webcam watches both hands, and their direction aims a point. <b>Left hand</b> tilted left or right moves the point left or right (straight up = the middle). <b>Right hand</b> tilted right or left moves it up or down. <b>Close both fists</b> and make a sound to record it at the point; keep tilting while you sound to draw a line, and open a hand to stop. With open hands you hear the blend of your sounds at the point. <b>Hands closer to the camera</b> play higher notes; further away, lower notes. Sounds can be vowels or hissing consonants (fricatives) like s, sh, f, h, z or v, and everything in between is blended.</p>
   </header>
 
   <div class="layout">
@@ -203,7 +203,7 @@ hr{border:0; border-top:1px solid var(--line); margin:0}
 
       <hr>
       <div>
-        <p class="label">Harmonics being played</p>
+        <p class="label">Harmonics and noise being played</p>
         <canvas class="plot" id="harm" aria-label="Bar chart of harmonic levels in dB against frequency"></canvas>
         <p class="hint" id="harmCap"></p>
       </div>
@@ -249,6 +249,12 @@ hr{border:0; border-top:1px solid var(--line); margin:0}
         </div>
         <p class="label">Loudness</p>
         <label class="check"><input type="checkbox" id="follow" checked> Follow the loudness of the recordings</label>
+        <p class="label">Noise</p>
+        <label class="check"><input type="checkbox" id="noise" checked> Play fricatives and breath noise</label>
+        <p class="label">Vowel ↔ fricative</p>
+        <div class="seg" id="segMorph" role="group" aria-label="How a vowel and a fricative blend">
+          <button data-v="morph" aria-pressed="true">Morph (whisper)</button><button data-v="fade" aria-pressed="false">Crossfade</button>
+        </div>
         <p class="label">Vibrato</p>
         <label class="check"><input type="checkbox" id="vib" checked> Gentle vibrato</label>
         <p class="label">Camera</p>
@@ -272,6 +278,7 @@ hr{border:0; border-top:1px solid var(--line); margin:0}
       </div>
 
       <p class="note">Every point and line pulls on the sound in proportion to how close it is. Halfway between two points is an exact 50/50 mix. On a line, your hand hears the moment of the recording at the closest spot on that line. <b>Reach</b> sets how quickly a sound's pull fades with distance.</p>
+      <p class="note"><b>Fricatives.</b> Every recording is split into a voiced part (harmonics) and a noise part (hiss, measured in 24 bands up to 10 kHz). A vowel is almost all voice; "s" or "f" is all noise; "z" or "v" is both. Between two sounds each part fades in proportion to the blend. With <b>Vowel ↔ fricative: Morph</b>, the hiss also takes on the vowel's resonances as you move toward it, so between "s" and "a" you pass through a whispered "a" and then a breathy "a"; <b>Crossfade</b> keeps the hiss as it was recorded and only changes how loud it is. In <b>Formants</b> mode the hiss also slides in frequency, so between "s" (high hiss) and "sh" (lower hiss) you hear the hiss move smoothly down. Untick <b>Noise</b> to hear only the voiced part.</p>
       <p class="note"><b>Formants</b> measures the resonances (F1, F2, F3) in each recording and slides them smoothly between sounds, so in‑between spots are real in‑between vowels. <b>Harmonic levels</b> uses each recording's measured harmonic levels directly and averages them in dB, which keeps more of your voice's character.</p>
       <p class="note"><b>Hand distance</b> pitch: the app measures how big your palms look (the average of the hands in view). Hold your hands where you want the lowest note and press <b>Set far</b>, then where you want the highest and press <b>Set near</b>. Notes in between follow a musical scale, shown on the right edge of the view. With no hands in view, the pitch follows your recordings.</p>
       <p class="note"><b>Tilt</b> sets how far you tilt a hand to reach the edge of the space (±60° by default; a smaller number needs less wrist movement). <b>Reverse up/down</b> makes tilting your right hand to the right move the point down. If the app mixes up your hands, tick <b>Swap hands</b>.</p>
@@ -447,32 +454,117 @@ function analyzeSignal(y){
   return {frame:{f0, F, B, hdb, lev}, seg};
 }
 
-// A sound that changes over time: one frame every HOP samples, silence trimmed from both ends
-function analyzeTrack(y){
+// ---------- Noise (fricatives and breath) ----------
+// Noise is measured at NFS = 22050 Hz (up to 11 kHz), because the hiss of an "s" sits around 5–9 kHz,
+// well above the 5.5 kHz the vowel analysis can see. Its spectrum is kept as 24 log-spaced bands from 200 Hz to 10 kHz.
+const NFS = 2*AFS, NSPEC = 2048;
+const NB = 24, NLO = 200, NHI = 10000, NSTEP = Math.log2(NHI/NLO)/(NB-1);       // ≈ 0.235 octave between bands
+const NBF = Array.from({length:NB}, (_, b) => NLO*2**(b*NSTEP));                 // band centres
+const NEDGE = Array.from({length:NB+1}, (_, b) => NLO*2**((b-0.5)*NSTEP));       // band edges
+const FLAT_NZ = new Array(NB).fill(0), DEF_NZC = Math.log2(NLO) + NSTEP*(NB-1)/2;
+// Power density of the noise in each band (per FFT bin). In a voiced frame only the bins between harmonics count,
+// and the lower quartile is used (×3.5, which turns the quartile of noise power into its mean) so smeared harmonics don't count as noise.
+function noiseBands(P, f0){
+  const bw = NFS/NSPEC, dens = new Float64Array(NB); let Pn = 0;
+  for (let b=0;b<NB;b++){
+    const lo = Math.max(1, Math.ceil(NEDGE[b]/bw)), hi = Math.min(NSPEC/2-1, Math.max(lo, Math.floor(NEDGE[b+1]/bw)));
+    const all = [], gap = [];
+    for (let k=lo;k<=hi;k++){
+      all.push(P[k]);
+      if (f0){ const f = k*bw, d = Math.abs(f/f0 - Math.round(f/f0))*f0; if (d > Math.max(0.25*f0, 2.2*bw)) gap.push(P[k]); }
+    }
+    const mean = all.reduce((a, v) => a + v, 0)/all.length;
+    let v = mean;
+    if (f0){ if (gap.length){ gap.sort((a, c) => a - c); v = Math.min(mean, 3.5*gap[Math.floor(gap.length*0.25)]); } else v = Math.min(...all); }
+    dens[b] = v; Pn += v*all.length;
+  }
+  return {dens, Pn};
+}
+function nzFromDens(dens){
+  let mx = 0; dens.forEach(v => mx = Math.max(mx, v));
+  const nz = Array.from(dens, v => Math.max(-60, 10*Math.log10((v + 1e-30)/(mx + 1e-30))));
+  return {nz, nzc: nzCentroid(nz)};
+}
+// where the noise sits, in octaves (log2 Hz): power-weighted mean over the bands (each band's width grows with its frequency)
+function nzCentroid(nz){
+  let a = 0, b = 0; nz.forEach((d, i) => { const w = 10**(d/10)*NBF[i]; a += w*Math.log2(NBF[i]); b += w; });
+  return b > 0 ? a/b : DEF_NZC;
+}
+const DEF_HDB = Array.from({length:30}, (_, i) => Math.max(-80, -6*i));
+// Which moments really are fricatives. A real vowel always measures a little "noise" (breath, the room, a wobbly
+// pitch smearing the harmonics), and even a few percent of it is heard as hiss, so noise is only kept where it is
+// clearly a fricative: high-pitched hiss (centre at or above 2.5 kHz) that is a large share of the sound —
+// all of an unvoiced moment, or at least 20% of a voiced one (z, v). Decided by majority over 5 frames (≈ 0.1 s).
+const FRIC_CENTRE = Math.log2(2500), FRIC_SHARE_VOICED = 0.2;
+function fricLikeRaw(f){
+  if (f.nz == null || ndbOf(f) <= -100) return false;
+  if (nzcOf(f) < FRIC_CENTRE) return false;
+  return f.v === false ? true : noiseShareOf(f) >= FRIC_SHARE_VOICED;
+}
+function markFric(frames){
+  const raw = frames.map(fricLikeRaw);
+  frames.forEach((f, k) => { let c = 0, n = 0; for (let j=k-2;j<=k+2;j++) if (j>=0 && j<frames.length){ n++; if (raw[j]) c++; } f.fr = c*2 > n; });
+}
+// Keep noise only in fricative moments; everything else becomes pure voice at the moment's full level.
+// A recording with no voice at all is left as recorded (it is a noise sound on purpose).
+function cleanNoise(frames){
+  if (!frames.some(f => f.v !== false)) { frames.forEach(f => f.fr = true); return frames; }
+  markFric(frames);
+  frames.forEach(f => { if (!f.fr && f.ndb != null){ f.vdb = f.lev; f.ndb = -120; } });
+  return frames;
+}
+
+// A sound that changes over time: one frame every HOP samples, silence trimmed from both ends.
+// y is the sound at 11 025 Hz (pitch, harmonics, formants); y2 is the same sound at 22 050 Hz (loudness and noise).
+// Each frame has a voiced part (vdb: level of the harmonics) and a noise part (ndb: level of the noise, nz: its band shape).
+function analyzeTrack(y, y2){
   const n = Math.floor(y.length/HOP);
   if (n < 6) throw fail('That sound was too short.');
-  const rms = new Float64Array(n);
-  for (let i=0;i<n;i++){ const c=i*HOP; let s=0, m=0; for (let j=c-256;j<c+256;j++) if (j>=0 && j<y.length){ s+=y[j]*y[j]; m++; } rms[i] = Math.sqrt(s/Math.max(1,m)); }
-  let maxR = 0; for (const v of rms) maxR = Math.max(maxR, v);
-  if (maxR < 0.003) throw fail("Didn't hear anything.");
+  const rms = new Float64Array(n), rms2 = new Float64Array(n);
+  for (let i=0;i<n;i++){
+    const c=i*HOP; let s=0, m=0; for (let j=c-256;j<c+256;j++) if (j>=0 && j<y.length){ s+=y[j]*y[j]; m++; } rms[i] = Math.sqrt(s/Math.max(1,m));
+    const c2=2*c; s=0; m=0; for (let j=c2-512;j<c2+512;j++) if (j>=0 && j<y2.length){ s+=y2[j]*y2[j]; m++; } rms2[i] = Math.sqrt(s/Math.max(1,m));
+  }
+  let maxR2 = 0; for (const v of rms2) maxR2 = Math.max(maxR2, v);
+  if (maxR2 < 0.003) throw fail("Didn't hear anything.");
+  // silence = more than 26 dB below the loudest moment, or close to the room's background level (the quietest 5% of
+  // the recording; capped, because a recording with almost no silence would otherwise call its own sound "background")
+  const floor = [...rms2].sort((a, b) => a - b)[Math.floor(0.05*n)];
+  const thr2 = Math.max(0.05*maxR2, Math.min(2.5*floor, 0.25*maxR2), 0.002);
+  const act = []; for (let i=0;i<n;i++) if (rms2[i] >= thr2) act.push(i);
+  if (act.length < 6) throw fail('That sound was too short. Hold it a little longer.');
+  let fa = act[0], fb = act[act.length-1];
+  // pitch from the 11 kHz signal; a hiss like "s" has little energy there and no pitch, so it counts as unvoiced
+  let maxR = 0; for (let i=fa;i<=fb;i++) maxR = Math.max(maxR, rms[i]);
   const thr = Math.max(0.1*maxR, 0.002), f0 = new Float64Array(n);
-  for (let i=0;i<n;i++) if (rms[i] >= thr){ const f = yinAt(y, i*HOP - 512, true); if (f) f0[i] = f; }
-  const vi = []; for (let i=0;i<n;i++) if (f0[i]) vi.push(i);
-  if (vi.length < 6) throw fail("Couldn't hear a steady voiced sound. Hold the sound a little longer.");
+  for (let i=fa;i<=fb;i++) if (rms[i] >= thr && rms2[i] >= thr2){ const f = yinAt(y, i*HOP - 512, true); if (f) f0[i] = f; }
+  // drop voiced runs shorter than 3 frames (stray pitch found in noise)
+  for (let i=fa;i<=fb;){ if (!f0[i]){ i++; continue; } let j=i; while (j<=fb && f0[j]) j++; if (j-i < 3) for (let k=i;k<j;k++) f0[k]=0; i=j; }
+  const vi = []; for (let i=fa;i<=fb;i++) if (f0[i]) vi.push(i);
   const sm = vi.map((i,k) => median(vi.slice(Math.max(0,k-2), k+3).map(j => f0[j])));
   vi.forEach((i,k) => f0[i] = sm[k]);
-  const fa = vi[0], fb = vi[vi.length-1], N = 1024, P = {};
+  const N = 1024, P = {}, P2 = {};
   const pw = i => P[i] || (P[i] = powerAt(y, i*HOP, N));
+  const pw2 = i => P2[i] || (P2[i] = powerAt(y2, 2*i*HOP, NSPEC));
   const frames = [], voiced = [];
   for (let i=fa;i<=fb;i++){
-    const lev = 20*Math.log10(rms[i] + 1e-9);
-    if (!f0[i]){ frames.push({lev}); voiced.push(false); continue; }
+    const lev = 20*Math.log10(rms2[i] + 1e-9), Q = pw2(i);
+    let Ptot = 0; for (let k=1;k<NSPEC/2;k++) Ptot += Q[k];
+    if (!f0[i]){
+      // unvoiced: all of it is noise; average 3 neighbouring spectra for a steadier shape
+      const A = pw2(Math.max(fa,i-1)), Cc = pw2(Math.min(fb,i+1)), Qm = new Float64Array(NSPEC/2);
+      for (let k=0;k<NSPEC/2;k++) Qm[k] = (A[k] + Q[k] + Cc[k])/3;
+      const {dens} = noiseBands(Qm, 0);
+      frames.push({lev, v:false, vdb:-120, ndb:lev, dens}); voiced.push(false); continue;
+    }
     const S3 = new Float64Array(N/2), A = pw(Math.max(fa,i-1)), B0 = pw(i), C = pw(Math.min(fb,i+1));
     for (let k=0;k<N/2;k++) S3[k] = A[k]+B0[k]+C[k];
     let fm;
     try { const c = i*HOP; fm = lpcFormants(Float32Array.from(y.slice(Math.max(0,c-240), Math.min(y.length, c+240)))); }
     catch(e){ fm = {F:[500,1500,2500], B:[120,120,120]}; }
-    frames.push({f0:f0[i], F:fm.F, B:fm.B, hdb:levelsFromPower(S3, N, f0[i]), lev});
+    const {dens, Pn} = noiseBands(Q, f0[i]), fn = Math.min(1, Math.max(0, Pn/(Ptot || 1)));
+    frames.push({f0:f0[i], F:fm.F, B:fm.B, hdb:levelsFromPower(S3, N, f0[i]), lev, v:true,
+                 vdb: lev + 10*Math.log10(Math.max(1e-12, 1-fn)), ndb: lev + 10*Math.log10(Math.max(1e-12, fn)), dens});
     voiced.push(true);
   }
   const idx = []; voiced.forEach((v,k) => v && idx.push(k));
@@ -481,24 +573,89 @@ function analyzeTrack(y){
     const Bs = idx.map((k,j) => median(idx.slice(Math.max(0,j-2), j+3).map(m => frames[m].B[q])));
     idx.forEach((k,j) => { frames[k].F[q] = Fs[j]; frames[k].B[q] = Bs[j]; });
   }
+  // unvoiced frames borrow the voiced shape of the nearest voiced frame (silent, since vdb = -120) so blends stay smooth
   for (let k=0;k<frames.length;k++){
     if (voiced[k]) continue;
     let a=k-1, b=k+1; while (a>=0 && !voiced[a]) a--; while (b<frames.length && !voiced[b]) b++;
-    const src = (a<0) ? frames[b] : (b>=frames.length) ? frames[a] : (k-a <= b-k ? frames[a] : frames[b]);
-    frames[k] = {f0:src.f0, F:src.F.slice(), B:src.B.slice(), hdb:src.hdb, lev:frames[k].lev};
+    const src = !idx.length ? null : (a<0) ? frames[b] : (b>=frames.length) ? frames[a] : (k-a <= b-k ? frames[a] : frames[b]);
+    Object.assign(frames[k], src ? {f0:src.f0, F:src.F.slice(), B:src.B.slice(), hdb:src.hdb}
+                                 : {f0:140, F:[500,1500,2500], B:[120,120,120], hdb:DEF_HDB});
   }
-  const s0 = Math.max(0, fa*HOP - HOP), s1 = Math.min(y.length, fb*HOP + HOP);
-  const seg = Float32Array.from(y.slice(s0, s1));
+  // noise shape per frame, smoothed over 3 frames (in dB)
+  const raw = frames.map(f => nzFromDens(f.dens).nz);
+  frames.forEach((f, k) => {
+    const nb = [raw[Math.max(0,k-1)], raw[k], raw[Math.min(frames.length-1,k+1)]];
+    f.nz = FLAT_NZ.map((_, b) => (nb[0][b] + nb[1][b] + nb[2][b])/3);
+    const mx = Math.max(...f.nz); f.nz = f.nz.map(v => Math.max(-60, v - mx));
+    f.nzc = nzCentroid(f.nz); delete f.dens;
+  });
+  // noise only where it is a fricative; in a voiced recording, quiet breath at either end is trimmed like silence
+  let fA = fa, fB = fb;
+  if (frames.some(f => f.v)){
+    markFric(frames);
+    let a = 0, z = frames.length - 1;
+    while (a < z && !frames[a].v && !frames[a].fr) a++;
+    while (z > a && !frames[z].v && !frames[z].fr) z--;
+    frames.splice(z + 1); frames.splice(0, a); fA = fa + a; fB = fa + z;
+  }
+  cleanNoise(frames);
+  fa = fA; fb = fB;
+  const s0 = Math.max(0, 2*(fa*HOP - HOP)), s1 = Math.min(y2.length, 2*(fb*HOP + HOP));
+  const seg = Float32Array.from(y2.slice(s0, s1));
   let pk = 0; for (const v of seg) pk = Math.max(pk, Math.abs(v));
   if (pk > 0) for (let i=0;i<seg.length;i++) seg[i] *= 0.9/pk;
-  return {frames, ta: fa*HOP/AFS, tb: fb*HOP/AFS, seg};
+  return {frames, ta: fa*HOP/AFS, tb: fb*HOP/AFS, seg, segRate:NFS};
 }
+// A held sound (a point): the middle 70% of the track, averaged. Its voiced part uses the steadiest stretch (as before) if it is mostly voiced.
+function pointFrame(tr, y){
+  const F = tr.frames, k0 = Math.floor(F.length*0.15), k1 = Math.max(k0+1, Math.ceil(F.length*0.85)), mid = F.slice(k0, k1);
+  const pmean = a => a.length ? 10*Math.log10(a.reduce((s, v) => s + 10**(v/10), 0)/a.length + 1e-30) : -120;
+  const vfr = mid.filter(f => f.v).length/mid.length, fric = mid.filter(f => f.fr), isFric = fric.length*2 > mid.length;
+  let vf = null;
+  if (vfr >= 0.4){ try { vf = analyzeSignal(y).frame; } catch(e){} }
+  if (!vf){ const vs = mid.filter(f => f.v); vf = vs.length ? vs[vs.length >> 1] : mid[mid.length >> 1]; }
+  const lev = pmean(mid.map(f => f.lev)), voiced = vfr >= 0.4;
+  if (!isFric)   // a vowel (or anything not clearly a fricative): voice only
+    return {f0:vf.f0, F:vf.F, B:vf.B, hdb:vf.hdb, v:true, fr:false, lev, vdb:lev, ndb:-120, nz:FLAT_NZ.slice(), nzc:DEF_NZC};
+  let nz = FLAT_NZ.map((_, b) => fric.reduce((s, f) => s + f.nz[b], 0)/fric.length);
+  const mx = Math.max(...nz); nz = nz.map(v => v - mx);
+  return {f0:vf.f0, F:vf.F, B:vf.B, hdb:vf.hdb, v:voiced, fr:true, lev,
+          vdb: voiced ? pmean(fric.map(f => f.vdb)) : -120, ndb: pmean(fric.map(f => f.ndb)), nz, nzc: nzCentroid(nz)};
+}
+
+// What a frame (or a blend) sounds like: a vowel, or a fricative judged from where its noise sits
+const FRIC = {
+  s:  {say:'s',  word:'see', vz:'z', vsay:'z',  vword:'zoo'},
+  'ʃ':{say:'sh', word:'she', vz:'ʒ', vsay:'zh', vword:'measure'},
+  f:  {say:'f',  word:'fee', vz:'v', vsay:'v',  vword:'vee'},
+  h:  {say:'h',  word:'he',  vz:'ɦ', vsay:'h',  vword:'ahead'},
+};
+const dbAmp = d => 10**(d/20);
+const vdbOf = f => f.vdb != null ? f.vdb : f.lev;          // sounds saved before noise was measured are all voice
+const ndbOf = f => f.ndb != null ? f.ndb : -120;
+const nzOf = f => f.nz || FLAT_NZ, nzcOf = f => f.nzc != null ? f.nzc : DEF_NZC;
+function noiseShareOf(f){ const a = dbAmp(vdbOf(f)), b = dbAmp(ndbOf(f)); return b*b/(a*a + b*b || 1); }
+// judged above 1 kHz only: below that, a voiced fricative's noise estimate picks up some of the voice
+function fricClass(nz){
+  let pb = -1; nz.forEach((v, b) => { if (NBF[b] >= 1000 && (pb < 0 || v > nz[pb])) pb = b; });
+  const hi = nz.filter((_, b) => NBF[b] >= 1000), mean = hi.reduce((a, v) => a + v, 0)/hi.length;
+  if (nz[pb] - mean < 7) return 'f';                          // flat hiss: f / th
+  return NBF[pb] >= 4500 ? 's' : NBF[pb] >= 1800 ? 'ʃ' : 'h';
+}
+// ns = share of the sound's power that is noise. A voiced fricative (z, v) is mostly voice by power, so a smaller
+// share also counts when the noise sits high (centre above 2 kHz), where a vowel has little.
+function soundKind(ns, nz, F, f0){
+  if (ns < 0.35 && !(ns >= 0.1 && nzCentroid(nz) >= Math.log2(2000))){ const v = nearestStd(F, f0); return {kind:'vowel', sym:v, say:VOW[v].say, word:VOW[v].word}; }
+  const c = fricClass(nz), fr = FRIC[c], voiced = ns < 0.85;
+  return voiced ? {kind:'fric', voiced, sym:fr.vz, say:fr.vsay, word:fr.vword} : {kind:'fric', voiced, sym:c, say:fr.say, word:fr.word};
+}
+const kindOfFrame = f => soundKind(noiseShareOf(f), nzOf(f), f.F, f.f0);
 
 // ---------- State ----------
 const S = {
   els:[], nextId:1, nextColor:0, mode:'record', source:'mic', p:null, hover:false, kbd:false, listenHeld:false, handOn:false,
   hoverOn:true, fixedF0:140, pitchMode:'hand', lowF:80, highF:640, semis:false, handF0:null, blend:'formant', reach:3, follow:true, vib:true, vol:0.6,
-  cap:null, trace:null, clip:null, clipName:'', mic:'off'
+  cap:null, trace:null, clip:null, clip2:null, clipName:'', mic:'off', noise:true, morph:true
 };
 let levRef = -20;
 function recomputeLevRef(){ let m = -Infinity; S.els.forEach(el => el.frames.forEach(f => m = Math.max(m, f.lev))); levRef = isFinite(m) ? m : -20; }
@@ -576,30 +733,107 @@ function peakFormants(a, f0){
   return [F1, i2>=0 ? (i2+1)*f0 : 1500];
 }
 
-let cur = {none:true, items:[], amps:[], F:[], f0:140};
+// Noise synthesis: white noise through one band-pass filter per band. A band-pass with peak gain 1 passes
+// noise power in proportion to its equivalent noise bandwidth, (π/2)·fc/Q.
+const NQ = 4, ENBW = NBF.map(fc => Math.PI/2*fc/NQ);
+// Neighbouring filters overlap, so their outputs partly add up; NX[b][c] holds the exact overlap of filters b and c
+// (∫ Re(H_b·conj H_c) df, from the filters' own frequency responses), so the noise level comes out right for any shape.
+let NX = null;
+const outRate = () => ac ? ac.sampleRate : 48000;
+function noisePower(g){
+  const fsOut = outRate(); let P = 0;
+  if (NX){ for (let b=0;b<NB;b++){ if (!g[b]) continue; for (let c=0;c<NB;c++) P += g[b]*g[c]*NX[b][c]; } }
+  else g.forEach((v, b) => P += v*v*ENBW[b]);
+  return P/(fsOut/2);
+}
+const bandPower = (g, b) => g[b]*g[b]*(NX ? NX[b][b] : ENBW[b])/(outRate()/2);
+function noiseGains(nz, rms){
+  const g = new Array(NB).fill(0);
+  if (!(rms > 0)) return g;
+  const fsOut = outRate();
+  nz.forEach((d, b) => { if (NBF[b] < fsOut*0.45) g[b] = 10**(d/20); });
+  const k = rms/Math.sqrt(noisePower(g) || 1);
+  return g.map(v => v*k);
+}
+// Blend noise shapes. In Formants mode each shape is first slid along the (log) frequency axis to the blended
+// centre, so the hiss of "s" moves smoothly down to "sh" instead of fading out in one place and in at another.
+// In Harmonic levels mode the band levels are simply averaged in dB.
+function blendNoise(Cn){
+  const out = new Array(NB).fill(0);
+  if (S.blend === 'formant'){
+    let c = 0; Cn.forEach(([f, w]) => c += w*nzcOf(f));
+    Cn.forEach(([f, w]) => {
+      const z = nzOf(f), sh = (c - nzcOf(f))/NSTEP;
+      for (let b=0;b<NB;b++){ const q = clamp(b - sh, 0, NB-1), i = Math.floor(q), u = q - i; out[b] += w*(i >= NB-1 ? z[NB-1] : z[i]*(1-u) + z[i+1]*u); }
+    });
+  } else Cn.forEach(([f, w]) => { const z = nzOf(f); for (let b=0;b<NB;b++) out[b] += w*z[b]; });
+  const mx = Math.max(...out); return out.map(v => v - mx);
+}
+// A whispered vowel: noise shaped by the vowel's resonances (its formant envelope, plus lip radiation, +6 dB/octave up to 6 kHz)
+function whisperShape(set){
+  const d = NBF.map(f => 20*Math.log10(envMag(f, set)*Math.min(f, 6000)/1000 + 1e-12));
+  const mx = Math.max(...d); return d.map(v => Math.max(-60, v - mx));
+}
+const normW = A => { let t = 0; A.forEach(a => t += a[1]); return t > 0 ? A.map(([f, w]) => [f, w/t]) : []; };
+
+let cur = {none:true, items:[], amps:[], F:[], f0:140, ng:new Array(NB).fill(0), gv:1, gn:0};
 function compute(){
-  if (!S.els.length || !S.p){ cur = {none:true, items:[], amps:[], F:[], f0:cur.f0 || 140}; return; }
-  const items = contribs(S.p), C = [];
+  if (!S.els.length || !S.p){ cur = {none:true, items:[], amps:[], F:[], f0:cur.f0 || 140, ng:new Array(NB).fill(0), gv:1, gn:0}; return; }
+  const items = contribs(S.p);
+  let C = [];
   items.forEach(it => it.subs.forEach(([f,u]) => { if (it.w*u > 1e-5) C.push([f, it.w*u]); }));
-  let tw = 0; C.forEach(c => tw += c[1]); C.forEach(c => c[1] /= tw);
-  let lf = 0, lev = 0; C.forEach(([f,w]) => { lf += w*Math.log(f.f0); lev += w*f.lev; });
+  C = normW(C);
+  // each sound brings a voiced part and a noise part; their amplitudes cross-fade with the blend weights
+  let lev = 0, Av = 0, An = 0;   // (reassigned below by Morph)
+  C.forEach(([f,w]) => { lev += w*f.lev; Av += w*dbAmp(vdbOf(f)); An += w*dbAmp(ndbOf(f)); });
+  if (!S.noise) An = 0;
+  // the voiced part's shape and pitch come from the sounds in proportion to how much voice each brings; likewise for noise
+  const Cv = normW(C.map(([f,w]) => [f, w*dbAmp(vdbOf(f))]).filter(c => c[1] > 1e-9));
+  const fricC = C.filter(([f]) => ndbOf(f) > -100), vowC = C.filter(([f]) => ndbOf(f) <= -100);   // sounds with hiss / pure vowels
+  const Cn = normW(fricC.map(([f,w]) => [f, w*dbAmp(ndbOf(f))]));
+  // Morph between vowels and fricatives, in stages, by u = the vowels' share of the pull (0 at the fricative, 1 at the vowel):
+  //   u 0 → 0.5: the hiss keeps its full strength while its shape turns into a whispered version of the vowel;
+  //   u 0.25 → 1: the voice comes in (silent until u = 0.25); u 0.5 → 1: the hiss fades out.
+  // So "s" → whispered "a" → breathy "a" → "a". (Crossfade: each part's loudness simply follows the weights.)
+  let morphT = 0;
+  if (S.morph && S.noise && fricC.length && vowC.length){
+    const Wf = fricC.reduce((a, c) => a + c[1], 0), Wv = vowC.reduce((a, c) => a + c[1], 0), u = Wv/(Wf + Wv);
+    const Mv = vowC.reduce((a, [f, w]) => a + w*dbAmp(vdbOf(f)), 0)/Wv;              // the vowels' (average) voice amplitude
+    const AvF = fricC.reduce((a, [f, w]) => a + w*dbAmp(vdbOf(f)), 0);              // voice from voiced fricatives (z, v), as before
+    const Mn = fricC.reduce((a, [f, w]) => a + w*dbAmp(ndbOf(f)), 0)/Wf;            // the fricatives' (average) hiss amplitude
+    Av = AvF + Mv*clamp((u - 0.25)/0.75, 0, 1);
+    An = Mn*clamp((1 - u)/0.5, 0, 1);
+    morphT = clamp(u/0.5, 0, 1);
+  }
+  const shapeC = Cv.length ? Cv : C;
+  let lf = 0; shapeC.forEach(([f,w]) => lf += w*Math.log(f.f0));
   const f0rec = Math.exp(lf), f0 = S.pitchMode === 'fixed' ? S.fixedF0
     : (S.pitchMode === 'hand' && S.handF0) ? S.handF0
     : Math.min(PMAX, Math.max(PMIN, f0rec));
   let amps, set = null, F, est = false;
   if (S.blend === 'formant'){
-    set = blendSets(C.map(c => fsetOf(c[0])), C.map(c => c[1]));
+    set = blendSets(shapeC.map(c => fsetOf(c[0])), shapeC.map(c => c[1]));
     amps = []; for (let n=1;n<=numH(f0);n++) amps.push(envMag(n*f0, set)/n);
     F = set.F.slice(0,3);
   } else {
     amps = [];
-    for (let n=1;n<=numH(f0);n++){ let db=0; C.forEach(([fr,w]) => db += w*envDB(fr, n*f0)); amps.push(10**(db/20)); }
+    for (let n=1;n<=numH(f0);n++){ let db=0; shapeC.forEach(([fr,w]) => db += w*envDB(fr, n*f0)); amps.push(10**(db/20)); }
     F = peakFormants(amps, f0); est = true;
   }
+  const tot = Math.hypot(Av, An) || 1, gv = S.noise ? Av/tot : 1, gn = S.noise ? An/tot : 0;
   let ss=0; amps.forEach(a=>ss+=a*a/2);
   const g = S.follow ? Math.min(1, Math.max(0.02, 10**((lev - levRef)/20))) : 1;
-  const norm = 0.2*g / Math.sqrt(ss); amps = amps.map(a=>a*norm);
-  cur = {none:false, items, C, f0, f0rec, set, amps, F, est, norm, lev, g};
+  const norm = 0.2*g*gv / Math.sqrt(ss || 1); amps = amps.map(a=>a*norm);
+  let nz = Cn.length ? blendNoise(Cn) : FLAT_NZ.slice();
+  // Morph: the hiss takes on the resonances of the vowels nearby, in proportion to their pull, so between "s" and "a"
+  // you pass through a whispered "a" (the shapes are averaged in dB, like the formants). Vowels alone still have no hiss.
+  if (morphT > 0){
+    const vw = normW(vowC), wh = whisperShape(blendSets(vw.map(c => fsetOf(c[0])), vw.map(c => c[1])));
+    nz = nz.map((v, b) => (1 - morphT)*v + morphT*wh[b]);
+    const mx = Math.max(...nz); nz = nz.map(v => v - mx);
+  }
+  const ng = noiseGains(nz, 0.2*g*gn);
+  cur = {none:false, items, C, Cv, f0, f0rec, set, amps, F, est, norm, lev, g, gv, gn, nz, nzc:nzCentroid(nz), ng, shapeC, morphT};
 }
 function nearestStd(F, f0){
   const col = f0 > 165 ? 'w' : 'm'; let best=null, bd=Infinity;
@@ -608,7 +842,7 @@ function nearestStd(F, f0){
 }
 
 // ---------- Audio ----------
-let ac=null, master, oscs=[], gains=[], vibG=[], lfo, origSrc=null;
+let ac=null, master, oscs=[], gains=[], vibG=[], lfo, origSrc=null, nGains=[];
 const VIB_CENTS = 18;
 function ensureAudio(){
   if (ac){ if (ac.state==='suspended') ac.resume(); return; }
@@ -625,6 +859,26 @@ function ensureAudio(){
     lfo.connect(vg); vg.connect(o.frequency); o.connect(g); g.connect(master); o.start();
     oscs.push(o); gains.push(g); vibG.push(vg);
   }
+  // noise generator for fricatives and breath: 2 s of Gaussian white noise, looped, through one band-pass filter + gain per band
+  const nbuf = ac.createBuffer(1, ac.sampleRate*2, ac.sampleRate), nd = nbuf.getChannelData(0);
+  for (let i=0;i<nd.length;i+=2){
+    const r = Math.sqrt(-2*Math.log(Math.random() || 1e-12)), a = 2*Math.PI*Math.random();
+    nd[i] = r*Math.cos(a); if (i+1 < nd.length) nd[i+1] = r*Math.sin(a);
+  }
+  const ns = ac.createBufferSource(); ns.buffer = nbuf; ns.loop = true;
+  const bps = NBF.map(fc => {
+    const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = Math.min(fc, ac.sampleRate*0.45); bp.Q.value = NQ;
+    const g = ac.createGain(); g.gain.value = 0; ns.connect(bp); bp.connect(g); g.connect(master); nGains.push(g);
+    return bp;
+  });
+  ns.start();
+  // overlap of every pair of filters, integrated over a log-spaced frequency grid
+  const FR = 1500, fq = new Float32Array(FR), top = ac.sampleRate*0.499;
+  for (let i=0;i<FR;i++) fq[i] = 20*(top/20)**(i/(FR-1));
+  const df = Array.from(fq, (f, i) => ((fq[Math.min(FR-1, i+1)] - fq[Math.max(0, i-1)])/2));
+  const Hm = [], Hp = [];
+  bps.forEach(bp => { const m = new Float32Array(FR), ph = new Float32Array(FR); bp.getFrequencyResponse(fq, m, ph); Hm.push(m); Hp.push(ph); });
+  NX = NBF.map((_, b) => NBF.map((_, c) => { let a = 0; for (let i=0;i<FR;i++) a += Hm[b][i]*Hm[c][i]*Math.cos(Hp[b][i] - Hp[c][i])*df[i]; return a; }));
   pushAudio();
 }
 function pushAudio(){
@@ -636,6 +890,7 @@ function pushAudio(){
     if (f < nyq) oscs[i].frequency.setTargetAtTime(f, t, 0.02);
     vibG[i].gain.setTargetAtTime(S.vib ? f*k : 0, t, 0.05);
   }
+  for (let b=0;b<nGains.length;b++) nGains[b].gain.setTargetAtTime(cur.none ? 0 : cur.ng[b], t, 0.03);
   gate();
 }
 function sounding(){ return !S.cap && !cur.none && (S.trace || S.listenHeld || (S.hoverOn && (S.hover || S.kbd || S.handOn))); }
@@ -644,11 +899,11 @@ function gate(){
   const open = sounding();
   master.gain.setTargetAtTime(open ? S.vol : 0, ac.currentTime, open ? 0.015 : 0.05);
 }
-function playBuffer(f32){
+function playBuffer(f32, rate){
   ensureAudio();
   try { origSrc && origSrc.stop(); } catch(e){}
   if (!f32 || !f32.length) return null;
-  const buf = ac.createBuffer(1, f32.length, AFS); buf.copyToChannel(f32, 0);
+  const buf = ac.createBuffer(1, f32.length, rate || AFS); buf.copyToChannel(f32, 0);
   const src = ac.createBufferSource(), g = ac.createGain(), t = ac.currentTime, d = buf.duration;
   g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(S.vol*0.8, t+0.02);
   g.gain.setValueAtTime(S.vol*0.8, Math.max(t+0.02, t+d-0.05)); g.gain.linearRampToValueAtTime(0, t+d);
@@ -657,15 +912,16 @@ function playBuffer(f32){
 }
 
 // ---------- Getting sound in ----------
-async function toAFS(x, sr){
-  if (sr === AFS) return x;
+async function toAFS(x, sr, rate){
+  const R = rate || AFS;
+  if (sr === R) return x;
   try {
-    const len = Math.ceil(x.length*AFS/sr), oc = new OfflineAudioContext(1, len, AFS);
+    const len = Math.ceil(x.length*R/sr), oc = new OfflineAudioContext(1, len, R);
     const b = oc.createBuffer(1, x.length, sr); b.copyToChannel(x, 0);
     const s = oc.createBufferSource(); s.buffer = b; s.connect(oc.destination); s.start();
     const out = await oc.startRendering(); return out.getChannelData(0).slice();
   } catch(e){
-    const r = sr/AFS, len = Math.floor(x.length/r), y = new Float32Array(len), half = Math.max(1, Math.round(r/2));
+    const r = sr/R, len = Math.floor(x.length/r), y = new Float32Array(len), half = Math.max(1, Math.round(r/2));
     for (let i=0;i<len;i++){ const c = Math.round(i*r); let s=0, n=0; for (let j=c-half;j<=c+half;j++) if (j>=0 && j<x.length){ s+=x[j]; n++; } y[i] = s/n; }
     return y;
   }
@@ -726,7 +982,7 @@ fileIn.addEventListener('change', async () => {
     const buf = await ac.decodeAudioData(await f.arrayBuffer());
     const x = new Float32Array(buf.length);
     for (let c=0;c<buf.numberOfChannels;c++){ const d = buf.getChannelData(c); for (let i=0;i<d.length;i++) x[i] += d[i]/buf.numberOfChannels; }
-    S.clip = await toAFS(x, buf.sampleRate); S.clipName = f.name;
+    S.clip = await toAFS(x, buf.sampleRate); S.clip2 = await toAFS(x, buf.sampleRate, NFS); S.clipName = f.name;
     say('ok', `${f.name} is loaded. Close your fist (or press on the space) to play it from the start. Hold still for a point, or move for a line.`);
     renderSrc();
   } catch(e){ say('warn', "This browser can't open that file. Try a WAV or MP3."); }
@@ -735,7 +991,7 @@ fileIn.addEventListener('change', async () => {
 // ---------- Capturing a point or line ----------
 // via: 'pointer' (mouse/touch press) or 'hand' (closed fist on camera)
 function clipLevelAt(t){
-  const c = Math.round(t*AFS), x = S.clip; let s=0, n=0;
+  const c = Math.round(t*NFS), x = S.clip2; let s=0, n=0;
   for (let j=c-256;j<c+256;j++) if (j>=0 && j<x.length){ s+=x[j]*x[j]; n++; }
   return n ? Math.sqrt(s/n) : 0;
 }
@@ -757,10 +1013,10 @@ async function startCapture(pos, via){
     S.cap = {kind:'mic', via, chunks:[], level:0, t0:performance.now(), path:[{x:pos.x, y:pos.y, t:0, l:0}]};
   } else {
     if (!S.clip){ say('warn', 'Load an audio file first, or switch the source to Microphone.'); return; }
-    const src = playBuffer(S.clip);
+    const src = playBuffer(S.clip2, NFS);
     S.cap = {kind:'file', via, src, level:0, t0:performance.now(), path:[{x:pos.x, y:pos.y, t:0, l:0}]};
   }
-  const limit = S.source === 'mic' ? MAXCAP : Math.min(MAXCAP, S.clip.length/AFS);
+  const limit = S.source === 'mic' ? MAXCAP : Math.min(MAXCAP, S.clip2.length/NFS);
   S.cap.timer = setTimeout(finishCapture, limit*1000);
   hideSay(); gate(); capLoop();
 }
@@ -789,13 +1045,13 @@ async function finishCapture(){
     sr = ac.sampleRate;
   } else {
     try { c.src && c.src.stop(); } catch(e){}
-    x = S.clip.slice(0, Math.min(S.clip.length, Math.round(tEnd*AFS))); sr = AFS;
+    x = S.clip2.slice(0, Math.min(S.clip2.length, Math.round(tEnd*NFS))); sr = NFS;
   }
   gate(); draw();
-  say('info', 'Measuring harmonics…');
+  say('info', 'Measuring harmonics and noise…');
   try {
-    const y = await toAFS(x, sr);
-    const tr = analyzeTrack(y);
+    const y = await toAFS(x, sr), y2 = await toAFS(x, sr, NFS);
+    const tr = analyzeTrack(y, y2);
     // keep only the part of the gesture made while the sound was heard
     const P = c.path, inT = [];
     const at = t => { for (let i=0;i<P.length-1;i++) if (t <= P[i+1].t){ const a=P[i], b=P[i+1], u = b.t>a.t ? (t-a.t)/(b.t-a.t) : 1; return {x:a.x+u*(b.x-a.x), y:a.y+u*(b.y-a.y), t}; } const z=P[P.length-1]; return {x:z.x, y:z.y, t}; };
@@ -807,23 +1063,22 @@ async function finishCapture(){
     const minSpan = c.via === 'hand' ? 0.04 : 0.015;
     let el;
     if (span < minSpan){
-      let frame, seg;
-      try { const r = analyzeSignal(y); frame = r.frame; seg = r.seg; }
-      catch(e){ let bi = 0; tr.frames.forEach((f,i) => { if (f.lev > tr.frames[bi].lev) bi = i; }); frame = tr.frames[bi]; seg = tr.seg; }
+      const frame = pointFrame(tr, y);
       let mx = 0, my = 0; inT.forEach(q => { mx += q.x; my += q.y; });
       const n = S.els.filter(e => e.type==='point').length + 1;
-      el = {type:'point', name:'Point '+n, x:mx/inT.length, y:my/inT.length, frames:[frame], seg};
+      el = {type:'point', name:'Point '+n, x:mx/inT.length, y:my/inT.length, frames:[frame], seg:tr.seg, segRate:tr.segRate};
     } else {
       const pts = inT.map(q => [q.x, q.y, Math.max(0, q.t - tr.ta)]);
       const n = S.els.filter(e => e.type==='line').length + 1;
-      el = {type:'line', name:'Line '+n, pts, frames:tr.frames, seg:tr.seg, dur:pts[pts.length-1][2]};
+      el = {type:'line', name:'Line '+n, pts, frames:tr.frames, seg:tr.seg, segRate:tr.segRate, dur:pts[pts.length-1][2]};
     }
     el.id = S.nextId++; el.color = SLOT[S.nextColor++ % SLOT.length];
     S.els.push(el); recomputeLevRef(); fieldDirty = true;
-    const f0 = el.frames[0].f0;
+    const nf = el.frames.length, e3 = Math.min(3, (nf-1) >> 1), k0 = kindOfFrame(el.frames[e3]), kz = kindOfFrame(el.frames[nf-1-e3]);
     say('ok', el.type === 'point'
-      ? `Placed ${el.name}: ${Math.round(f0)} Hz, sounds like ${nearestStd(el.frames[0].F, f0)}.`
-      : `Drew ${el.name}: ${el.dur.toFixed(1)} s of sound along the line.`);
+      ? (k0.kind === 'vowel' ? `Placed ${el.name}: ${Math.round(el.frames[0].f0)} Hz, sounds like ${k0.sym}.`
+        : `Placed ${el.name}: a ${k0.voiced ? 'voiced ' : ''}fricative like "${k0.say}" (as in ${k0.word}).`)
+      : `Drew ${el.name}: ${el.dur.toFixed(1)} s of sound along the line, from ${k0.sym} to ${kz.sym}.`);
     buildList(); update(); save();
   } catch(e){
     say('warn', (e.user ? e.message : "Couldn't measure that sound.") + ' Nothing was placed.');
@@ -870,11 +1125,12 @@ function save(){
   clearTimeout(saveT);
   saveT = setTimeout(() => {
     const pack = audio => JSON.stringify({
-      nextId:S.nextId, nextColor:S.nextColor, blend:S.blend, pitchMode:S.pitchMode, fixedF0:S.fixedF0, lowF:S.lowF, highF:S.highF, semis:S.semis, reach:S.reach, follow:S.follow,
+      nextId:S.nextId, nextColor:S.nextColor, blend:S.blend, noise:S.noise, morph:S.morph, pitchMode:S.pitchMode, fixedF0:S.fixedF0, lowF:S.lowF, highF:S.highF, semis:S.semis, reach:S.reach, follow:S.follow,
       cam:{tiltRange:CAM.tiltRange, flipY:CAM.flipY, far:CAM.far, near:CAM.near, swap:CAM.swap, mirror:CAM.mirror, skel:CAM.skel, vidA:CAM.vidA, fistOn:CAM.fistOn, delegate:CAM.delegate},
-      els:S.els.map(e => ({id:e.id, type:e.type, name:e.name, color:e.color, x:e.x, y:e.y, dur:e.dur,
+      els:S.els.map(e => ({id:e.id, type:e.type, name:e.name, color:e.color, x:e.x, y:e.y, dur:e.dur, segRate:e.segRate,
         pts:e.pts ? e.pts.map(q => [r4(q[0]), r4(q[1]), Math.round(q[2]*1000)/1000]) : undefined,
-        frames:e.frames.map(f => ({f0:r1(f.f0), F:f.F.map(Math.round), B:f.B.map(Math.round), lev:r1(f.lev), hdb:f.hdb.map(r1)})),
+        frames:e.frames.map(f => ({f0:r1(f.f0), F:f.F.map(Math.round), B:f.B.map(Math.round), lev:r1(f.lev), hdb:f.hdb.map(r1),
+          v: f.v === false ? 0 : 1, vdb:r1(vdbOf(f)), ndb:r1(ndbOf(f)), nz: f.nz ? f.nz.map(r1) : undefined, nzc: f.nzc != null ? Math.round(f.nzc*1000)/1000 : undefined})),
         seg: audio ? enc(e.seg) : null}))
     });
     try { localStorage.setItem(LS, pack(true)); }
@@ -892,7 +1148,9 @@ function load(){
     if (d.cam){ CAM.mirror = d.cam.mirror !== false; CAM.skel = d.cam.skel !== false; if (d.cam.vidA != null) CAM.vidA = d.cam.vidA; if (d.cam.fistOn) CAM.fistOn = d.cam.fistOn; CAM.delegate = d.cam.delegate === 'GPU' ? 'GPU' : 'CPU'; CAM.swap = !!d.cam.swap;
       if (d.cam.tiltRange) CAM.tiltRange = d.cam.tiltRange; CAM.flipY = !!d.cam.flipY;
       if (d.cam.far && d.cam.near && d.cam.near > d.cam.far) { CAM.far = d.cam.far; CAM.near = d.cam.near; } }
-    S.els = (d.els || []).filter(e => e.frames && e.frames.length).map(e => ({...e, seg: e.seg ? dec(e.seg) : new Float32Array(0)}));
+    S.noise = d.noise !== false; S.morph = d.morph !== false;
+    S.els = (d.els || []).filter(e => e.frames && e.frames.length).map(e => ({...e, seg: e.seg ? dec(e.seg) : new Float32Array(0),
+      frames: cleanNoise(e.frames.map(f => ({...f, v: f.v !== 0})))}));
   } catch(e){ S.els = []; }
 }
 
@@ -900,7 +1158,7 @@ function load(){
 let T = {};
 function readTheme(){
   const cs = getComputedStyle(document.documentElement);
-  for (const k of ['card','ink','muted','line','accent','grid','dots','paper','rec','pitch','rhand','f-display','f-body','f-mono']) T[k] = cs.getPropertyValue('--'+k).trim();
+  for (const k of ['card','ink','muted','line','accent','grid','dots','paper','rec','pitch','rhand','noise','f-display','f-body','f-mono']) T[k] = cs.getPropertyValue('--'+k).trim();
   const th = document.documentElement.dataset.theme;
   T.dark = th === 'dark' || (th !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
 }
@@ -1371,44 +1629,60 @@ function drawPitchScale(x, w, h){
 
 function drawHarm(){
   const {x,w,h} = fit(harmC); x.clearRect(0,0,w,h);
-  const L=34, R=8, Tp=18, B=22, pw=w-L-R, ph=h-Tp-B, DBMIN=-60;
-  const fx = f => L + f/FMAX*pw, dy = db => Tp + (Math.max(DBMIN,Math.min(0,db))/DBMIN)*ph;
+  const XM = 10000, L=34, R=8, Tp=18, B=22, pw=w-L-R, ph=h-Tp-B, DBMIN=-60;
+  const fx = f => L + f/XM*pw, dy = db => Tp + (Math.max(DBMIN,Math.min(0,db))/DBMIN)*ph;
   x.font = `11px ${T['f-mono']}`; x.textBaseline='middle';
   for (let db=0; db>=DBMIN; db-=20){
     x.strokeStyle = T.grid; x.lineWidth=1; x.beginPath(); x.moveTo(L,dy(db)); x.lineTo(L+pw,dy(db)); x.stroke();
     x.fillStyle = T.muted; x.textAlign='right'; x.fillText(db+'', L-6, dy(db));
   }
   x.textAlign='center'; x.textBaseline='top';
-  for (let f=0; f<FMAX; f+=1000){ x.fillStyle=T.muted; x.fillText(f? (f/1000)+'k' : '0', fx(f), h-B+6); }
-  x.textAlign='right'; x.fillText('5 kHz', L+pw, h-B+6);
+  for (let f=0; f<XM; f+=2000){ x.fillStyle=T.muted; x.fillText(f? (f/1000)+'k' : '0', fx(f), h-B+6); }
+  x.textAlign='right'; x.fillText('10 kHz', L+pw, h-B+6);
   if (cur.none){
     x.fillStyle = T.muted; x.font = `13px ${T['f-body']}`; x.textAlign='center'; x.textBaseline='middle';
-    x.fillText(S.els.length ? 'Wave your hand over the space to listen' : 'Nothing to play yet', L+pw/2, Tp+ph/2); return;
+    x.fillText(S.els.length ? 'Wave your hands over the space to listen' : 'Nothing to play yet', L+pw/2, Tp+ph/2); return;
   }
-  const amax = Math.max(...cur.amps), f0 = cur.f0;
-  x.strokeStyle = T.muted; x.globalAlpha = 0.6; x.lineWidth = 1.2; x.setLineDash([4,3]); x.beginPath();
-  for (let i=0;i<=pw;i+=2){
-    const f = Math.max(20, i/pw*FMAX);
-    let a;
-    if (S.blend === 'formant') a = envMag(f, cur.set) * f0/f * cur.norm;
-    else { let db=0; cur.C.forEach(([fr,wt]) => db += wt*envDB(fr, f)); a = 10**(db/20) * cur.norm; }
-    const y = dy(20*Math.log10(a/amax)); i? x.lineTo(L+i,y) : x.moveTo(L+i,y);
+  // one dB scale for both parts: the power of each harmonic, and the noise power in each band
+  const hp = cur.amps.map(a => a*a/2), np = cur.ng.map((_, b) => bandPower(cur.ng, b));
+  const ref = Math.max(1e-12, ...hp, ...np), dB = p => 10*Math.log10(p/ref + 1e-12), f0 = cur.f0;
+  if (cur.gn > 0.01){
+    x.beginPath(); x.moveTo(fx(NBF[0]), dy(DBMIN));
+    NBF.forEach((fc, b) => x.lineTo(fx(fc), dy(dB(np[b]))));
+    x.lineTo(fx(NBF[NB-1]), dy(DBMIN)); x.closePath();
+    x.fillStyle = T.noise; x.globalAlpha = 0.28; x.fill(); x.globalAlpha = 0.9;
+    x.strokeStyle = T.noise; x.lineWidth = 1.5; x.beginPath(); NBF.forEach((fc, b) => { const X = fx(fc), Y = dy(dB(np[b])); b ? x.lineTo(X, Y) : x.moveTo(X, Y); }); x.stroke();
+    x.globalAlpha = 1;
   }
-  x.stroke(); x.setLineDash([]); x.globalAlpha = 1;
-  const bw = Math.max(2, Math.min(7, pw/(FMAX/f0)*0.45));
-  x.fillStyle = T.accent;
-  cur.amps.forEach((a,i)=>{ const X=fx((i+1)*f0), y=dy(20*Math.log10(a/amax)); x.fillRect(X-bw/2, y, bw, Tp+ph-y); });
-  x.font = `600 11px ${T['f-mono']}`; x.textAlign='center'; x.textBaseline='bottom';
-  cur.F.slice(0, cur.est?2:3).forEach((F,i)=>{
-    const X = fx(F); x.strokeStyle = T.ink; x.lineWidth=1; x.beginPath(); x.moveTo(X,Tp-2); x.lineTo(X,Tp+5); x.stroke();
-    x.fillStyle = T.ink; x.fillText('F'+(i+1), X, Tp-3);
-  });
+  if (cur.gv > 0.05){
+    x.strokeStyle = T.muted; x.globalAlpha = 0.6; x.lineWidth = 1.2; x.setLineDash([4,3]); x.beginPath();
+    for (let i=0, first=true; i<=pw; i+=2){
+      const f = Math.max(20, i/pw*XM); if (f > FMAX) break;
+      let a;
+      if (S.blend === 'formant') a = envMag(f, cur.set) * f0/f * cur.norm;
+      else { let db=0; cur.shapeC.forEach(([fr,wt]) => db += wt*envDB(fr, f)); a = 10**(db/20) * cur.norm; }
+      const y = dy(dB(a*a/2)); first ? x.moveTo(L+i,y) : x.lineTo(L+i,y); first = false;
+    }
+    x.stroke(); x.setLineDash([]); x.globalAlpha = 1;
+    const bw = Math.max(1.5, Math.min(5, pw/(XM/f0)*0.45));
+    x.fillStyle = T.accent;
+    hp.forEach((p,i)=>{ const X=fx((i+1)*f0), y=dy(dB(p)); x.fillRect(X-bw/2, y, bw, Tp+ph-y); });
+    x.font = `600 11px ${T['f-mono']}`; x.textAlign='center'; x.textBaseline='bottom';
+    cur.F.slice(0, cur.est?2:3).forEach((F,i)=>{
+      const X = fx(F); x.strokeStyle = T.ink; x.lineWidth=1; x.beginPath(); x.moveTo(X,Tp-2); x.lineTo(X,Tp+5); x.stroke();
+      x.fillStyle = T.ink; x.fillText('F'+(i+1), X, Tp-3);
+    });
+  }
 }
 
 function drawWave(){
   const {x,w,h} = fit(waveC); x.clearRect(0,0,w,h);
   x.strokeStyle = T.grid; x.lineWidth=1; x.beginPath(); x.moveTo(0,h/2); x.lineTo(w,h/2); x.stroke();
   if (cur.none) return;
+  if (cur.gv < 0.05){
+    x.fillStyle = T.muted; x.font = `13px ${T['f-body']}`; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillText('Noise only: no repeating waveform', w/2, h/2 - 12); return;
+  }
   const N = 600, s = []; let mx = 1e-9;
   for (let i=0;i<N;i++){ const t = 3*i/N; let v=0; cur.amps.forEach((a,k)=> v += a*Math.sin(2*Math.PI*(k+1)*t)); s.push(v); mx = Math.max(mx, Math.abs(v)); }
   for (let p=1;p<3;p++){ const X=w*p/3; x.setLineDash([2,4]); x.beginPath(); x.moveTo(X,4); x.lineTo(X,h-4); x.stroke(); }
@@ -1416,7 +1690,7 @@ function drawWave(){
   x.strokeStyle = T.ink; x.lineWidth = 1.6; x.beginPath();
   s.forEach((v,i)=>{ const X=i/(N-1)*w, Y=h/2 - v/mx*(h/2-8); i? x.lineTo(X,Y) : x.moveTo(X,Y); }); x.stroke();
   x.fillStyle = T.muted; x.font = `11px ${T['f-mono']}`; x.textAlign='right'; x.textBaseline='top';
-  x.fillText(`3 periods · ${(3000/cur.f0).toFixed(1)} ms`, w-2, 2);
+  x.fillText(`voiced part · 3 periods · ${(3000/cur.f0).toFixed(1)} ms`, w-2, 2);
 }
 
 // ---------- Readouts ----------
@@ -1439,14 +1713,24 @@ function renderReadouts(){
     const rest = top.slice(shown.length).reduce((s,it)=>s+it.w, 0);
     $('mix').innerHTML = shown.map(it => `<span class="chip"><span class="dot" style="background:${it.el.color}"></span>${esc(it.el.name)}<span class="pct">${Math.round(it.w*100)}%</span></span>`).join('')
       + (rest >= 0.005 ? `<span class="empty">others ${Math.round(rest*100)}%</span>` : '');
-    const sk = nearestStd(cur.F, cur.f0);
+    const k = soundKind(cur.gn*cur.gn, cur.nz, cur.F, cur.f0);
     $('nearName').textContent = top[0].el.name;
-    $('nearWord').innerHTML = `of your sounds · nearest standard vowel <i>${sk}</i>, "${VOW[sk].say}" as in <i>${VOW[sk].word}</i>`;
-    $('formants').innerHTML = cur.F.map((F,i)=>`<span>F${i+1}${cur.est?' ≈':''} <b>${Math.round(F)}</b> Hz</span>`).join('')
-      + `<span>pitch <b>${Math.round(cur.f0)}</b> Hz</span>` + (S.follow ? `<span>level <b>${Math.round(20*Math.log10(cur.g))}</b> dB</span>` : '');
-    $('harmCap').textContent = cur.est
+    const whisper = cur.morphT >= 0.5 && cur.gn*cur.gn >= 0.35, wv = whisper ? nearestStd(cur.F, cur.f0) : null;
+    $('nearWord').innerHTML = whisper
+      ? `of your sounds · sounds like a ${cur.gv*cur.gv > 0.2 ? 'breathy' : 'whispered'} <i>${wv}</i>, "${VOW[wv].say}" as in <i>${VOW[wv].word}</i>`
+      : k.kind === 'vowel'
+      ? `of your sounds · nearest standard vowel <i>${k.sym}</i>, "${k.say}" as in <i>${k.word}</i>`
+      : `of your sounds · sounds like the ${k.voiced ? 'voiced ' : ''}fricative <i>${k.sym}</i>, "${k.say}" as in <i>${k.word}</i>`;
+    const showV = cur.gv > 0.2;
+    $('formants').innerHTML = (showV ? cur.F.map((F,i)=>`<span>F${i+1}${cur.est?' ≈':''} <b>${Math.round(F)}</b> Hz</span>`).join('') + `<span>pitch <b>${Math.round(cur.f0)}</b> Hz</span>` : '')
+      + `<span>noise <b>${Math.round(cur.gn*cur.gn*100)}</b>%</span>`
+      + (cur.gn > 0.2 ? `<span>noise centre <b>${(2**cur.nzc/1000).toFixed(1)}</b> kHz</span>` : '')
+      + (cur.gn > 0.05 && cur.morphT > 0.05 ? `<span>whisper <b>${Math.round(cur.morphT*100)}</b>%</span>` : '')
+      + (S.follow ? `<span>level <b>${Math.round(20*Math.log10(cur.g))}</b> dB</span>` : '');
+    const nTxt = cur.gn > 0.05 ? ` Shaded: the noise (hiss), shown as the power in each quarter-octave band.` : '';
+    $('harmCap').textContent = (cur.gv < 0.05 ? `Noise only, no harmonics.` : cur.est
       ? `${cur.amps.length} harmonics of ${Math.round(cur.f0)} Hz. Each bar is the weighted average (in dB) of your recordings' harmonic levels at this spot. Dashed line: that blended curve.`
-      : `${cur.amps.length} harmonics of ${Math.round(cur.f0)} Hz. Dashed line: the vocal-tract shape built from the blended formants of your recordings at this spot.`;
+      : `${cur.amps.length} harmonics of ${Math.round(cur.f0)} Hz. Dashed line: the vocal-tract shape built from the blended formants of your recordings at this spot.`) + nTxt;
   }
   S.els.forEach(el => {
     const row = document.querySelector(`.erow[data-id="${el.id}"]`); if (!row) return;
@@ -1520,9 +1804,13 @@ function renderHint(){
 
 // ---------- List of placed sounds ----------
 function describe(el){
-  const f = el.frames[0], z = el.frames[el.frames.length-1];
-  if (el.type === 'point') return `Point · ${Math.round(f.f0)} Hz · F1 ${Math.round(f.F[0])} · F2 ${Math.round(f.F[1])} · like ${nearestStd(f.F, f.f0)}`;
-  return `Line · ${el.dur.toFixed(1)} s · ${Math.round(f.f0)}→${Math.round(z.f0)} Hz · like ${nearestStd(f.F, f.f0)} → ${nearestStd(z.F, z.f0)}`;
+  // a line is described a few frames in from each end, past any breathy onset or tail
+  const n = el.frames.length, e = Math.min(3, (n-1) >> 1), f = el.frames[e], z = el.frames[n-1-e], kf = kindOfFrame(f), kz = kindOfFrame(z);
+  const what = (k, fr) => k.kind === 'vowel' ? `${Math.round(fr.f0)} Hz · F1 ${Math.round(fr.F[0])} · F2 ${Math.round(fr.F[1])} · like ${k.sym}`
+    : `${k.voiced ? `voiced fricative · ${Math.round(fr.f0)} Hz` : 'fricative'} · like ${k.sym} ("${k.say}")`;
+  if (el.type === 'point') return `Point · ${what(kf, f)}`;
+  const pitch = kf.kind === 'vowel' && kz.kind === 'vowel' ? ` · ${Math.round(f.f0)}→${Math.round(z.f0)} Hz` : '';
+  return `Line · ${el.dur.toFixed(1)} s${pitch} · like ${kf.sym} → ${kz.sym}`;
 }
 function buildList(){
   const box = $('elist'); box.innerHTML = '';
@@ -1545,7 +1833,7 @@ function buildList(){
       </div>`;
     const nameIn = row.querySelector('.ename');
     nameIn.addEventListener('input', () => { el.name = nameIn.value.slice(0,18) || (el.type==='point' ? 'Point' : 'Line'); draw(); renderReadouts(); save(); });
-    row.querySelector('[data-act=orig]').addEventListener('click', () => playBuffer(el.seg));
+    row.querySelector('[data-act=orig]').addEventListener('click', () => playBuffer(el.seg, el.segRate));
     const tb = row.querySelector('[data-act=trace]'); tb && tb.addEventListener('click', () => S.trace && S.trace.el === el ? stopTrace() : traceLine(el));
     row.querySelector('[data-act=del]').addEventListener('click', () => removeEl(el));
     box.appendChild(row);
@@ -1625,6 +1913,7 @@ function setSource(v){ S.source = v; pressSeg('segSource', v); renderSrc(); rend
 seg('segMode', v => { S.mode = v; pressSeg('segMode', v); renderHint(); });
 seg('segSource', setSource);
 seg('segBlend', v => { S.blend = v; pressSeg('segBlend', v); update(); save(); });
+seg('segMorph', v => { S.morph = v === 'morph'; pressSeg('segMorph', v); update(); save(); });
 seg('segPitch', v => setPitchMode(v));
 function setPitchMode(v){
   S.pitchMode = v; pressSeg('segPitch', v); $('pitch').disabled = v !== 'fixed';
@@ -1671,6 +1960,7 @@ $('pitch').addEventListener('input', e => {
 $('reach').addEventListener('input', e => { S.reach = +e.target.value; fieldDirty = true; update(); save(); });
 $('follow').addEventListener('change', e => { S.follow = e.target.checked; update(); save(); });
 $('vib').addEventListener('change', e => { S.vib = e.target.checked; update(); });
+$('noise').addEventListener('change', e => { S.noise = e.target.checked; update(); save(); });
 $('mirror').addEventListener('change', e => { CAM.mirror = e.target.checked; applyVideoLook(); draw(); save(); });
 $('skel').addEventListener('change', e => { CAM.skel = e.target.checked; draw(); save(); });
 $('vidA').addEventListener('input', e => { CAM.vidA = +e.target.value; applyVideoLook(); save(); });
@@ -1685,15 +1975,19 @@ new MutationObserver(redraw).observe(document.documentElement, {attributes:true,
 if (document.fonts) document.fonts.ready.then(() => update());
 
 // test hook: feed synthetic hand results without a camera
-window.__gestureBlend = {S, CAM, onHands, camMap, curlRatio, draw, get cur(){ return cur; }};
+window.__gestureBlend = {S, CAM, onHands, camMap, curlRatio, draw, get cur(){ return cur; }, NBF, ENBW, NFS,
+  analyze: async (x, sr) => { const y = await toAFS(x, sr), y2 = await toAFS(x, sr, NFS); const tr = analyzeTrack(y, y2); return {tr, pf: pointFrame(tr, y)}; },
+  kindOfFrame, soundKind, fricClass, whisperShape, fsetOf, noiseGains, compute, ensureAudio, get ac(){ return ac; }, get master(){ return master; },
+  place: (frames, x, y) => { const el = {type:'point', name:'T'+S.nextId, x, y, frames, seg:new Float32Array(0), id:S.nextId++, color:SLOT[S.nextColor++ % SLOT.length]}; S.els.push(el); recomputeLevRef(); fieldDirty = true; buildList(); return el; },
+  listen: p => { S.p = p; S.handOn = true; update(); }};
 
 // ---------- Start ----------
 load(); recomputeLevRef(); readTheme();
-pressSeg('segBlend', S.blend); pressSeg('segPitch', S.pitchMode);
+pressSeg('segBlend', S.blend); pressSeg('segPitch', S.pitchMode); pressSeg('segMorph', S.morph ? 'morph' : 'fade');
 $('pitch').disabled = S.pitchMode !== 'fixed';
 $('pitch').value = Math.log(S.fixedF0/PMIN)/Math.log(PMAX/PMIN);
 if (S.pitchMode === 'fixed') $('pitchOut').textContent = `${Math.round(S.fixedF0)} Hz · ${noteName(S.fixedF0)}`;
-$('reach').value = S.reach; $('follow').checked = S.follow;
+$('reach').value = S.reach; $('follow').checked = S.follow; $('noise').checked = S.noise;
 $('lowF').value = toSl(S.lowF, LO); $('highF').value = toSl(S.highF, HI); $('semis').checked = S.semis; $('swap').checked = CAM.swap; showRange();
 $('tiltR').value = CAM.tiltRange; $('flipY').checked = CAM.flipY; showTilt();
 $('mirror').checked = CAM.mirror; $('skel').checked = CAM.skel; $('vidA').value = CAM.vidA; $('fistT').value = CAM.fistOn; pressSeg('segDel', CAM.delegate);

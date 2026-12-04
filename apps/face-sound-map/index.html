@@ -1,0 +1,1858 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Face Sound Map</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Gentium+Book+Plus:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: the camera sound space and its list of placed sounds (left); the lab panel reads out the harmonics being played (right). Stacks on phones. */
+:root{
+  --paper:#f2f3f7; --card:#ffffff; --ink:#1a2132; --muted:#5b6377; --line:#d7dbe5;
+  --accent:#2f43c0; --accent-ink:#ffffff; --accent-soft:#e4e7fa; --grid:#e6e9f0; --dots:#c9cedb;
+  --rec:#d23a3f; --pitch:#7b4fd0; --pitch-soft:#efe8fd; --rhand:#c27a12; --rhand-soft:#fbecd3; --noise:#1f8a7a; --warn-bg:#fdf1e3; --warn-ink:#7a4510; --ok-bg:#e7f4ec; --ok-ink:#1f6b3d;
+  --f-display:"Gentium Book Plus","Charis SIL","Noto Serif","Times New Roman",serif;
+  --f-body:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#0f1219; --card:#171b25; --ink:#e6e8ef; --muted:#9ba2b4; --line:#2b3142;
+    --accent:#8e9cff; --accent-ink:#0f1219; --accent-soft:#232a47; --grid:#1f2431; --dots:#343b4e;
+    --rec:#ff6b6f; --pitch:#b99bff; --pitch-soft:#2c2346; --rhand:#f2b45a; --rhand-soft:#3a2c14; --noise:#5ccbb8; --warn-bg:#2e2416; --warn-ink:#f2c48d; --ok-bg:#16291e; --ok-ink:#8fd6a8; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#0f1219; --card:#171b25; --ink:#e6e8ef; --muted:#9ba2b4; --line:#2b3142;
+  --accent:#8e9cff; --accent-ink:#0f1219; --accent-soft:#232a47; --grid:#1f2431; --dots:#343b4e;
+  --rec:#ff6b6f; --pitch:#b99bff; --pitch-soft:#2c2346; --rhand:#f2b45a; --rhand-soft:#3a2c14; --noise:#5ccbb8; --warn-bg:#2e2416; --warn-ink:#f2c48d; --ok-bg:#16291e; --ok-ink:#8fd6a8; color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{
+  margin:0; background:var(--paper); color:var(--ink); font-family:var(--f-body); font-size:15px; line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px)); padding-right:max(16px,env(safe-area-inset-right,0px));
+  padding-block:22px 40px;
+}
+[hidden]{display:none!important}
+.wrap{max-width:1240px; margin:0 auto; display:flex; flex-direction:column; gap:18px}
+header h1{font-family:var(--f-display); font-weight:700; font-size:34px; line-height:1.1; margin:0; text-wrap:balance}
+header h1 span{font-weight:400; font-style:italic; color:var(--muted)}
+header p{margin:6px 0 0; color:var(--muted); max-width:78ch}
+.layout{display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); gap:18px; align-items:start}
+@media (max-width:920px){ .layout{grid-template-columns:minmax(0,1fr)} }
+.col{display:flex; flex-direction:column; gap:18px; min-width:0}
+.card{background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; display:flex; flex-direction:column; gap:14px; min-width:0; position:relative}
+.label{font-size:11px; font-weight:700; letter-spacing:.09em; text-transform:uppercase; color:var(--muted); margin:0}
+.stage{position:relative; width:100%; aspect-ratio:4/3; border-radius:8px; border:1px solid var(--line); background:var(--paper); overflow:hidden}
+#space{position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:none; background:transparent}
+#space.rec{cursor:crosshair} #space.listen{cursor:pointer}
+#space:focus-visible{outline:2px solid var(--accent); outline-offset:3px}
+/* the camera is shown by the browser itself, under the transparent drawing canvas (cropped to 4:3 like the tracking) */
+#cam{position:absolute; inset:0; width:100%; height:100%; object-fit:cover; pointer-events:none; opacity:.55}
+#cam.mirror{transform:scaleX(-1)}
+.diag{font-family:var(--f-mono); font-size:11.5px; color:var(--muted); white-space:nowrap}
+.toolbar{display:flex; flex-wrap:wrap; align-items:center; gap:10px 14px}
+.toolbar .grow{flex:1 1 auto}
+.srcline{display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; font-size:13.5px; color:var(--muted); min-height:32px}
+.srcline b{color:var(--ink); font-weight:700}
+.lvl{width:70px; height:6px; border-radius:3px; background:var(--grid); overflow:hidden; display:inline-block}
+.lvl i{display:block; height:100%; width:0; background:var(--rec)}
+.lvl.curl i{background:var(--accent)}
+.hchip{display:inline-flex; align-items:center; gap:6px; padding:3px 11px; border-radius:999px; background:var(--grid); color:var(--ink); font-size:13px; font-weight:700; white-space:nowrap}
+.hchip.open{background:var(--accent-soft)}
+.hchip.fist{background:var(--rec); color:#fff}
+.hchip.pitch{background:var(--pitch-soft); color:var(--ink)}
+.hchip.rhand{background:var(--rhand-soft); color:var(--ink)}
+.hchip.off{background:var(--warn-bg); color:var(--warn-ink); cursor:pointer}
+.curlbox{display:inline-flex; align-items:center; gap:6px; font-size:12px}
+.status{border-radius:8px; padding:9px 12px; font-size:13.5px; margin:0}
+.status.warn{background:var(--warn-bg); color:var(--warn-ink)}
+.status.ok{background:var(--ok-bg); color:var(--ok-ink)}
+.status.info{background:var(--accent-soft); color:var(--ink)}
+.mixline{display:flex; flex-wrap:wrap; align-items:baseline; gap:6px 14px; min-height:30px}
+.mix{font-family:var(--f-display); font-size:20px; line-height:1.3}
+.mix .chip{display:inline-flex; align-items:baseline; gap:5px; margin-right:12px; white-space:nowrap}
+.mix .dot{width:10px; height:10px; border-radius:50%; display:inline-block; align-self:center}
+.mix .pct{font-family:var(--f-mono); font-size:13px; color:var(--muted)}
+.mix .empty{font-family:var(--f-body); font-size:14.5px; color:var(--muted)}
+.hint{color:var(--muted); font-size:13px; margin:0}
+.hint b{color:var(--ink)}
+.row{display:flex; flex-wrap:wrap; align-items:center; gap:10px 14px}
+button{font:inherit; color:inherit}
+button:disabled{opacity:.45; cursor:default}
+.play{
+  display:inline-flex; align-items:center; gap:8px; border:0; border-radius:8px; padding:10px 18px;
+  background:var(--accent); color:var(--accent-ink); font-weight:700; cursor:pointer; min-width:150px; justify-content:center;
+}
+.play[aria-pressed="false"]{background:var(--accent-soft); color:var(--ink)}
+.play:focus-visible,.seg button:focus-visible,.btn:focus-visible,input:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+.play svg{width:16px; height:16px; fill:currentColor}
+.seg{display:inline-flex; border:1px solid var(--line); border-radius:8px; overflow:hidden}
+.seg button{border:0; background:transparent; padding:6px 12px; cursor:pointer; font-size:14px; display:inline-flex; align-items:center; gap:6px}
+.seg button + button{border-left:1px solid var(--line)}
+.seg button[aria-pressed="true"]{background:var(--accent-soft); color:var(--ink); font-weight:700; box-shadow:inset 0 -2px 0 var(--accent)}
+.seg .rd{width:9px; height:9px; border-radius:50%; background:var(--rec)}
+.vol{display:flex; align-items:center; gap:8px; color:var(--muted); font-size:13px}
+input[type=range]{accent-color:var(--accent)}
+.btn{border:1px solid var(--line); background:var(--card); border-radius:7px; padding:5px 10px; font-size:13.5px; cursor:pointer; display:inline-flex; align-items:center; gap:6px; white-space:nowrap}
+.btn:hover:not(:disabled){border-color:var(--muted)}
+.btn.danger{color:var(--rec)}
+.btn.on{background:var(--accent-soft); border-color:var(--accent)}
+.btn.primary{background:var(--accent); color:var(--accent-ink); border-color:var(--accent); font-weight:700}
+
+/* placed sounds */
+.elist{display:flex; flex-direction:column}
+.erow{display:flex; flex-direction:column; gap:6px; padding-block:10px; border-top:1px solid var(--line)}
+.erow:first-child{border-top:0; padding-top:0}
+.etop{display:flex; flex-wrap:wrap; align-items:center; gap:8px}
+.etop .sw{width:14px; height:14px; flex:none}
+.etop .sw.pt{border-radius:50%}
+.etop .sw.ln{height:4px; width:18px; border-radius:2px}
+.ename{flex:1 1 7rem; min-width:0; max-width:12rem; font:inherit; font-family:var(--f-display); font-size:18px; font-weight:700; border:1px solid transparent; border-radius:6px; padding:2px 6px; background:transparent; color:var(--ink)}
+.ename:hover{border-color:var(--line)}
+.ename:focus{border-color:var(--accent); outline:none}
+.ebtns{display:flex; flex-wrap:wrap; gap:6px; margin-left:auto}
+.ebot{display:grid; grid-template-columns:minmax(0,1fr) 6rem 2.8rem; gap:10px; align-items:center; padding-left:26px}
+.estat{font-family:var(--f-mono); font-size:12.5px; color:var(--muted); font-variant-numeric:tabular-nums; min-width:0}
+.bar{height:8px; border-radius:4px; background:var(--grid); overflow:hidden; display:block}
+.bar i{display:block; height:100%; width:0; border-radius:4px}
+.ebot .p{font-family:var(--f-mono); font-size:13px; text-align:right; font-variant-numeric:tabular-nums}
+.empty-list{color:var(--muted); font-size:14px; margin:0}
+@media (max-width:480px){ .ebot{grid-template-columns:minmax(0,1fr) 4rem 2.6rem; padding-left:0} }
+
+.sounds{display:grid; grid-template-columns:minmax(0,1fr); gap:2px}
+.big-name{font-family:var(--f-display); font-size:40px; line-height:1.05; font-weight:700; overflow-wrap:anywhere}
+.sounds .word{font-family:var(--f-display); font-size:17px; color:var(--muted)}
+.sounds .word i{color:var(--ink)}
+.formants{display:flex; flex-wrap:wrap; gap:4px 16px; font-family:var(--f-mono); font-size:13px; color:var(--muted); font-variant-numeric:tabular-nums}
+.formants b{color:var(--ink); font-weight:500}
+canvas.plot{width:100%; display:block}
+#harm{height:190px}
+#wave{height:110px}
+.settings{display:grid; grid-template-columns:auto minmax(0,1fr); gap:12px 14px; align-items:center}
+.settings > .label{white-space:nowrap}
+.pitch{display:flex; flex-wrap:wrap; align-items:center; gap:8px 10px; min-width:0}
+.pitch input{flex:1 1 8rem; min-width:0}
+.pitch output{font-family:var(--f-mono); font-size:13px; white-space:nowrap; font-variant-numeric:tabular-nums}
+.check{display:inline-flex; align-items:center; gap:8px; font-size:14px; cursor:pointer}
+.note{font-size:13px; color:var(--muted); margin:0; max-width:65ch}
+.note b{color:var(--ink)}
+hr{border:0; border-top:1px solid var(--line); margin:0}
+@media (max-width:480px){
+  header h1{font-size:28px}
+  .settings{grid-template-columns:minmax(0,1fr)}
+}
+/* face version */
+#cam.mirror{transform:scaleX(-1)}
+.stage.recording{outline:3px solid var(--rec); outline-offset:-3px}
+.recbtn{display:inline-flex; align-items:center; gap:8px}
+.recbtn .rd{width:9px; height:9px; border-radius:50%; background:var(--rec)}
+.recbtn.on{background:var(--rec); color:#fff; border-color:var(--rec); font-weight:700}
+.recbtn.on .rd{background:#fff}
+kbd{font-family:var(--f-mono); font-size:12px; border:1px solid var(--line); border-bottom-width:2px; border-radius:4px; padding:0 5px; background:var(--card); color:var(--ink)}
+.thumb{width:44px; height:44px; border-radius:8px; object-fit:cover; flex:none; background:var(--grid); border:2px solid transparent}
+.erow.playing .thumb{border-color:var(--accent)}
+.erow.playing .ename{color:var(--accent)}
+.facebars{display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:4px 14px; font-family:var(--f-mono); font-size:11.5px; color:var(--muted)}
+.facebars div{display:grid; grid-template-columns:minmax(0,1fr) 54px; gap:6px; align-items:center}
+.facebars span{white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.facebars .bar{height:6px}
+.facebars .bar i{background:var(--accent)}
+.restline{display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; font-size:13.5px; color:var(--muted)}
+.restline b{color:var(--ink)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Face Sound Map <span>— play speech sounds with your face</span></h1>
+    <p>Each sound you record is learned together with the face you make while recording it. <b>Hold Space</b> (or tap it once to start and once to stop) and make a sound, a vowel like "ah" or a hissing consonant like "s", "sh", "f" or "z", while holding a face. Afterwards, <b>make that face again</b> and the app plays the sound back, rebuilt from its harmonics and noise. A relaxed, resting face is silent.</p>
+  </header>
+
+  <div class="layout">
+    <div class="col">
+      <section class="card" aria-label="Camera">
+        <div class="srcline" id="camline"></div>
+        <div class="toolbar">
+          <button class="btn recbtn" id="recBtn"><span class="rd"></span><span id="recTxt">Record (Space)</span></button>
+          <div class="seg" id="segMode" role="group" aria-label="Mode">
+            <button data-v="record" aria-pressed="true">Record</button><button data-v="listen" aria-pressed="false">Listen only</button>
+          </div>
+          <div class="seg" id="segSource" role="group" aria-label="Sound source">
+            <button data-v="mic" aria-pressed="true">Microphone</button><button data-v="file" aria-pressed="false">Audio file</button>
+          </div>
+          <span class="grow"></span>
+          <button class="btn" id="undo" disabled>Undo</button>
+          <button class="btn danger" id="clearAll" disabled>Clear all</button>
+        </div>
+        <div class="srcline" id="srcline"></div>
+        <p class="status" id="status" hidden></p>
+        <div class="stage" id="stage">
+          <video id="cam" playsinline muted hidden></video>
+          <canvas id="space" tabindex="0" aria-label="Camera view with your face outline and the sound your face is playing"></canvas>
+        </div>
+        <div class="mixline"><div class="mix" id="mix"></div></div>
+        <p class="hint" id="hint"></p>
+        <div>
+          <p class="label">Your face right now (strongest movements)</p>
+          <div class="facebars" id="facebars" style="margin-top:6px"></div>
+        </div>
+        <input type="file" id="file" accept="audio/*,.wav,.mp3,.m4a,.ogg,.webm,.aac,.flac" hidden>
+      </section>
+
+      <section class="card" aria-label="Learned sounds">
+        <p class="label">Learned sounds</p>
+        <div class="restline" id="restline"></div>
+        <div class="elist" id="elist"></div>
+        <p class="note">Your sounds and their faces are kept in this browser. <b>▶ Original</b> plays what was recorded; <b>▶ Synth</b> plays the rebuilt sound for a second. <b>Re-learn face</b> keeps the sound and takes your current face (hold it for a second). The bar shows how close your face is to each sound's face right now.</p>
+      </section>
+    </div>
+
+    <aside class="card" aria-label="Sound and harmonics">
+      <div class="row">
+        <button class="play" id="play" aria-pressed="true"><svg viewBox="0 0 16 16" id="playIcon"></svg><span id="playTxt">Sound on</span></button>
+        <label class="vol">Volume <input type="range" id="vol" min="0" max="1" step="0.01" value="0.6"></label>
+      </div>
+
+      <div>
+        <p class="label">Playing</p>
+        <div class="sounds" style="margin-top:6px">
+          <div class="big-name" id="nearName">—</div>
+          <div class="word" id="nearWord">Record a sound, then make its face to hear it</div>
+          <div class="formants" id="formants"></div>
+        </div>
+      </div>
+
+      <hr>
+      <div>
+        <p class="label">Harmonics and noise being played</p>
+        <canvas class="plot" id="harm" aria-label="Bar chart of harmonic levels in dB against frequency"></canvas>
+        <p class="hint" id="harmCap"></p>
+      </div>
+      <div>
+        <p class="label">Waveform</p>
+        <canvas class="plot" id="wave" aria-label="Three periods of the resulting waveform"></canvas>
+      </div>
+
+      <hr>
+      <div class="settings">
+        <p class="label">Match</p>
+        <div class="pitch">
+          <span class="hint">Strict</span><input type="range" id="radius" min="0.12" max="0.9" step="0.01" aria-label="How close your face must be to a learned face"><span class="hint">Loose</span><output id="radiusOut"></output>
+        </div>
+        <p class="label">Face parts</p>
+        <div class="seg" id="segParts" role="group" aria-label="Which parts of the face are compared">
+          <button data-v="face" aria-pressed="true">Whole face</button><button data-v="mouth" aria-pressed="false">Mouth and jaw</button>
+        </div>
+        <p class="label">Pitch</p>
+        <div class="pitch">
+          <div class="seg" id="segPitch" role="group" aria-label="Pitch source">
+            <button data-v="rec" aria-pressed="true">From recordings</button><button data-v="head" aria-pressed="false">Head distance</button><button data-v="fixed" aria-pressed="false">Fixed</button>
+          </div>
+          <input type="range" id="pitch" min="0" max="1" step="0.001" aria-label="Fixed pitch" disabled>
+          <output id="pitchOut"></output>
+        </div>
+        <p class="label">Head range</p>
+        <div class="pitch">
+          <span class="hint">Far</span><input type="range" id="lowF" min="0" max="1" step="0.001" aria-label="Note with your head far from the camera"><output id="lowOut"></output>
+          <span class="hint">Near</span><input type="range" id="highF" min="0" max="1" step="0.001" aria-label="Note with your head close to the camera"><output id="highOut"></output>
+        </div>
+        <p class="label">Distance</p>
+        <div class="pitch">
+          <button class="btn" id="setFar">Set far</button><button class="btn" id="setNear">Set near</button>
+          <output id="sizeOut"></output>
+        </div>
+        <p class="label">Notes</p>
+        <label class="check"><input type="checkbox" id="semis"> Snap to semitones</label>
+        <p class="label">Voice</p>
+        <div class="seg" id="segBlend" role="group" aria-label="How the voiced part is rebuilt">
+          <button data-v="formant" aria-pressed="true">Formants</button><button data-v="harm" aria-pressed="false">Harmonic levels</button>
+        </div>
+        <p class="label">Loudness</p>
+        <label class="check"><input type="checkbox" id="follow" checked> Follow the loudness of the recordings</label>
+        <p class="label">Noise</p>
+        <label class="check"><input type="checkbox" id="noise" checked> Play fricatives and breath noise</label>
+        <p class="label">Vibrato</p>
+        <label class="check"><input type="checkbox" id="vib" checked> Gentle vibrato</label>
+        <p class="label">Camera</p>
+        <div class="row" style="gap:8px 18px">
+          <label class="check"><input type="checkbox" id="mirror" checked> Mirror</label>
+          <label class="check"><input type="checkbox" id="skel" checked> Show face outline</label>
+        </div>
+        <p class="label">Video</p>
+        <div class="pitch">
+          <span class="hint">Dim</span><input type="range" id="vidA" min="0.05" max="1" step="0.05" value="0.8" aria-label="Camera image brightness"><span class="hint">Bright</span>
+        </div>
+        <p class="label">Tracker</p>
+        <div class="seg" id="segDel" role="group" aria-label="Where the face tracker runs">
+          <button data-v="CPU" aria-pressed="true">Processor</button><button data-v="GPU" aria-pressed="false">Graphics card</button>
+        </div>
+      </div>
+
+      <p class="note"><b>How faces are matched.</b> The face tracker measures about 40 face movements (jaw open, lips rounded, lips stretched, smile, brows raised and so on), each from 0 to 1. While you record, the app averages them over the part of the recording where you were making the sound (leaving out the first and last moments, while your face is still getting into shape). When you make a face, the sound whose face is closest plays. Nothing plays when your face is closest to your <b>resting face</b>, or further than the <b>Match</b> distance from every sound.</p>
+      <p class="note"><b>Make the faces different.</b> Speech sounds made with similar mouths, like "ee" and "s", get mixed up. Exaggerate the difference: an open jaw, rounded lips, a smile, raised brows, puffed cheeks, or a sideways jaw all count. If two sounds swap back and forth, record one of them with a clearer face, or press <b>Re-learn face</b>. <b>Mouth and jaw</b> ignores your brows and eyes, which is steadier if you raise your brows without meaning to.</p>
+      <p class="note"><b>Fricatives.</b> Every recording is split into a voiced part (harmonics) and a noise part (hiss, measured in 24 bands up to 10 kHz). A vowel is almost all voice; "s" or "f" is all noise; "z" or "v" is both. Untick <b>Noise</b> to hear only the voiced part. <b>Voice: Formants</b> rebuilds the voiced part from the measured resonances (F1, F2, F3); <b>Harmonic levels</b> uses the measured level of each harmonic directly, which keeps more of your voice's character.</p>
+      <p class="note"><b>Head distance</b> pitch: the app measures how far apart your eyes look. Hold your head where you want the lowest note and press <b>Set far</b>, then where you want the highest and press <b>Set near</b>. Moving your head a little changes the face measurements a little too, so the default is <b>From recordings</b>.</p>
+      <p class="note"><b>Keys:</b> <kbd>Space</kbd> record (hold, or tap to start and tap to stop) · <kbd>R</kbd> learn your resting face · <kbd>M</kbd> sound on/off. <b>Tracker</b>: Processor is the safe default; Graphics card can be faster but freezes on some computers.</p>
+    </aside>
+  </div>
+</div>
+
+<script>
+(() => {
+// ---------- Reference vowels (only used to name the nearest standard vowel) ----------
+const VOW = {
+  'i': {say:'ee', word:'see',     m:[270,2290], w:[310,2790]},
+  'ɪ': {say:'ih', word:'sit',     m:[390,1990], w:[430,2480]},
+  'ɛ': {say:'eh', word:'bed',     m:[530,1840], w:[610,2330]},
+  'æ': {say:'a',  word:'cat',     m:[660,1720], w:[860,2050]},
+  'ɑ': {say:'ah', word:'father',  m:[730,1090], w:[850,1220]},
+  'ɔ': {say:'aw', word:'thought', m:[570, 840], w:[590, 920]},
+  'ʌ': {say:'uh', word:'cup',     m:[640,1190], w:[760,1400]},
+  'ʊ': {say:'oo', word:'book',    m:[440,1020], w:[470,1160]},
+  'u': {say:'oo', word:'boot',    m:[300, 870], w:[370, 950]},
+  'ɝ': {say:'er', word:'bird',    m:[490,1350], w:[500,1640]},
+};
+const SLOT = ['#e0565b','#3b8fd9','#d99a26','#3aa66a','#9a6ad6','#2ba3a3','#d4688f','#8a9a2c','#c8763c','#5a6fd6','#4d9b8a','#a5679f'];
+const MAXH = 48, FMAX = 5000, PMIN = 60, PMAX = 500, ASPECT = 0.75, MAXCAP = 12, MAXEL = 40;
+
+// ---------- Analysis (same as Vowel Blend Map v3) ----------
+const AFS = 11025, HOP = 256;
+function fail(msg){ const e = new Error(msg); e.user = true; return e; }
+function fft(re, im){
+  const n = re.length;
+  for (let i=1, j=0; i<n; i++){
+    let bit = n >> 1; for (; j & bit; bit >>= 1) j ^= bit; j ^= bit;
+    if (i < j){ let t=re[i]; re[i]=re[j]; re[j]=t; t=im[i]; im[i]=im[j]; im[j]=t; }
+  }
+  for (let len=2; len<=n; len<<=1){
+    const ang = -2*Math.PI/len, wr = Math.cos(ang), wi = Math.sin(ang);
+    for (let i=0; i<n; i+=len){
+      let cr=1, ci=0;
+      for (let j=0; j<len/2; j++){
+        const a=i+j, b=a+len/2, tr=re[b]*cr-im[b]*ci, ti=re[b]*ci+im[b]*cr;
+        re[b]=re[a]-tr; im[b]=im[a]-ti; re[a]+=tr; im[a]+=ti;
+        const nr=cr*wr-ci*wi; ci=cr*wi+ci*wr; cr=nr;
+      }
+    }
+  }
+}
+function median(a){ const s=[...a].sort((x,y)=>x-y), m=s.length>>1; return s.length%2 ? s[m] : (s[m-1]+s[m])/2; }
+
+// YIN pitch for one window starting at s (null when unvoiced)
+const YT = {tmax: Math.floor(AFS/60), tmin: Math.floor(AFS/500), W: 840};
+function yinAt(x, s, strict){
+  const {tmax, tmin, W} = YT;
+  if (s + W + tmax > x.length) s = x.length - W - tmax;
+  if (s < 0) return null;
+  const d = new Float64Array(tmax+1), c = new Float64Array(tmax+1);
+  for (let t=1; t<=tmax; t++){ let sum=0; for (let j=0;j<W;j++){ const q=x[s+j]-x[s+j+t]; sum+=q*q; } d[t]=sum; }
+  let run=0; c[0]=1;
+  for (let t=1; t<=tmax; t++){ run+=d[t]; c[t] = run>0 ? d[t]*t/run : 1; }
+  let tau=-1;
+  for (let t=tmin; t<=tmax; t++){ if (c[t]<0.15){ while (t+1<=tmax && c[t+1]<c[t]) t++; tau=t; break; } }
+  if (tau<0){ let mi=tmin; for (let t=tmin;t<=tmax;t++) if (c[t]<c[mi]) mi=t; if (c[mi] < (strict ? 0.3 : 0.35)) tau=mi; }
+  if (tau<0) return null;
+  let tf = tau;
+  if (tau>tmin && tau<tmax){ const a=c[tau-1], b=c[tau], e=c[tau+1], den=a-2*b+e; if (den>0) tf += 0.5*(a-e)/den; }
+  return AFS/tf;
+}
+function yinF0(x){
+  const out = [];
+  for (let s=0; s+YT.W+YT.tmax<=x.length; s+=400){ const f = yinAt(x, s); if (f) out.push(f); }
+  if (out.length < 2) throw fail("Couldn't find a steady pitch. Sing or say one vowel and hold it.");
+  return median(out);
+}
+
+// Hann power spectrum of N samples centred on c
+function powerAt(x, c, N){
+  const re = new Float64Array(N), im = new Float64Array(N), s = c - N/2;
+  for (let j=0;j<N;j++){ const k=s+j; re[j] = (k>=0 && k<x.length ? x[k] : 0) * (0.5 - 0.5*Math.cos(2*Math.PI*j/(N-1))); }
+  fft(re, im);
+  const P = new Float64Array(N/2); for (let k=0;k<N/2;k++) P[k] = re[k]*re[k] + im[k]*im[k];
+  return P;
+}
+// Level of each harmonic (dB, loudest = 0)
+function levelsFromPower(P, N, f0){
+  const bw = AFS/N, H = Math.max(1, Math.floor(Math.min(FMAX, AFS/2-150)/f0)), out = [];
+  for (let h=1; h<=H; h++){
+    const lo = Math.max(1, Math.round((h-0.35)*f0/bw)), hi = Math.min(N/2-1, Math.max(Math.round((h+0.35)*f0/bw), Math.round(h*f0/bw)));
+    let m = 0; for (let k=lo;k<=hi;k++) if (P[k]>m) m=P[k];
+    out.push(10*Math.log10(m + 1e-20));
+  }
+  const mx = Math.max(...out);
+  return out.map(v => Math.max(v-mx, -80));
+}
+function harmonicLevels(x, f0){
+  const N = 2048, P = new Float64Array(N/2);
+  for (let c=N/2;; c+=1024){ const q = powerAt(x, c, N); for (let k=0;k<N/2;k++) P[k]+=q[k]; if (c+1024+N/2 > x.length) break; }
+  return levelsFromPower(P, N, f0);
+}
+
+// Formants from linear prediction (order 12 at 11 kHz) and polynomial roots
+function lpcFormants(x){
+  const p = 12, L = 320, hop = 160, r = new Float64Array(p+1), w = new Float64Array(L);
+  for (let j=0;j<L;j++) w[j] = 0.54 - 0.46*Math.cos(2*Math.PI*j/(L-1));
+  const e = new Float64Array(x.length); e[0]=x[0];
+  for (let i=1;i<x.length;i++) e[i] = x[i] - 0.97*x[i-1];
+  const f = new Float64Array(L);
+  for (let s=0; s+L<=e.length; s+=hop){
+    for (let j=0;j<L;j++) f[j] = e[s+j]*w[j];
+    for (let lag=0; lag<=p; lag++){ let acc=0; for (let j=0;j+lag<L;j++) acc += f[j]*f[j+lag]; r[lag]+=acc; }
+  }
+  if (r[0] <= 0) throw fail('That recording is silent.');
+  r[0] *= 1.0001;
+  let a = new Float64Array(p+1); a[0]=1; let E = r[0];
+  for (let i=1;i<=p;i++){
+    let acc = r[i]; for (let j=1;j<i;j++) acc += a[j]*r[i-j];
+    const k = -acc/E, na = a.slice();
+    for (let j=1;j<i;j++) na[j] = a[j] + k*a[i-j];
+    na[i] = k; a = na; E *= (1-k*k);
+  }
+  const zr = [], zi = [];
+  for (let i=0;i<p;i++){ const ang = 0.4 + 2*Math.PI*i/p; zr.push(0.9*Math.cos(ang)); zi.push(0.9*Math.sin(ang)); }
+  for (let it=0; it<400; it++){
+    let move = 0;
+    for (let i=0;i<p;i++){
+      let vr=1, vi=0;
+      for (let k=1;k<=p;k++){ const nr = vr*zr[i]-vi*zi[i] + a[k], ni = vr*zi[i]+vi*zr[i]; vr=nr; vi=ni; }
+      let dr=1, di=0;
+      for (let j=0;j<p;j++){ if (j===i) continue; const xr=zr[i]-zr[j], xi=zi[i]-zi[j]; const nr=dr*xr-di*xi, ni=dr*xi+di*xr; dr=nr; di=ni; }
+      const den = dr*dr+di*di || 1e-30, qr = (vr*dr+vi*di)/den, qi = (vi*dr-vr*di)/den;
+      zr[i]-=qr; zi[i]-=qi; move += Math.abs(qr)+Math.abs(qi);
+    }
+    if (move < 1e-12) break;
+  }
+  const cand = [];
+  for (let i=0;i<p;i++){
+    if (zi[i] <= 0.01) continue;
+    const fr = Math.atan2(zi[i], zr[i])*AFS/(2*Math.PI), mag = Math.hypot(zr[i], zi[i]), bw = -Math.log(mag)*AFS/Math.PI;
+    if (fr>150 && fr<AFS/2-300 && bw>0 && bw<600) cand.push({f:fr, b:bw});
+  }
+  cand.sort((u,v)=>u.f-v.f);
+  const F = [], B = [], def = [500,1500,2500];
+  for (let i=0;i<3;i++){
+    if (cand[i]){ F.push(cand[i].f); B.push(Math.min(350, Math.max(40, cand[i].b))); }
+    else { F.push(Math.max(def[i], (F[i-1]||0)+400)); B.push(120); }
+  }
+  return {F, B};
+}
+
+// A held sound: measure its steadiest loud stretch as one frame
+function analyzeSignal(y){
+  const fr=256, hop=128, R=[];
+  for (let i=0;i+fr<=y.length;i+=hop){ let s=0; for (let j=0;j<fr;j++) s+=y[i+j]*y[i+j]; R.push(Math.sqrt(s/fr)); }
+  if (R.length < 4) throw fail('That sound was too short. Hold it a little longer.');
+  const m = Math.max(...R);
+  if (m < 0.003) throw fail("Didn't hear anything.");
+  const th = 0.25*m; let best=[0,0], s=-1, gap=0;
+  for (let i=0;i<R.length;i++){
+    if (R[i]>=th){ if (s<0) s=i; gap=0; if (i-s > best[1]-best[0]) best=[s,i]; }
+    else if (s>=0 && ++gap>2){ s=-1; gap=0; }
+  }
+  let a = best[0]*hop, b = best[1]*hop + fr;
+  const len = b-a;
+  if (len < 0.25*AFS) throw fail('That sound was too short. Hold it for about a second.');
+  a += Math.floor(len*0.15); b -= Math.floor(len*0.15);
+  const maxL = Math.round(1.2*AFS);
+  if (b-a > maxL){ const c=(a+b)>>1; a = c-(maxL>>1); b = a+maxL; }
+  const seg = Float32Array.from(y.subarray ? y.subarray(a,b) : y.slice(a,b));
+  let ss = 0, pk = 0; for (const v of seg){ ss += v*v; pk = Math.max(pk, Math.abs(v)); }
+  const lev = 20*Math.log10(Math.sqrt(ss/seg.length) + 1e-9);
+  if (pk > 0) for (let i=0;i<seg.length;i++) seg[i] *= 0.9/pk;
+  const f0 = yinF0(seg), hdb = harmonicLevels(seg, f0), {F, B} = lpcFormants(seg);
+  return {frame:{f0, F, B, hdb, lev}, seg};
+}
+
+// ---------- Noise (fricatives and breath) ----------
+// Noise is measured at NFS = 22050 Hz (up to 11 kHz), because the hiss of an "s" sits around 5–9 kHz,
+// well above the 5.5 kHz the vowel analysis can see. Its spectrum is kept as 24 log-spaced bands from 200 Hz to 10 kHz.
+const NFS = 2*AFS, NSPEC = 2048;
+const NB = 24, NLO = 200, NHI = 10000, NSTEP = Math.log2(NHI/NLO)/(NB-1);       // ≈ 0.235 octave between bands
+const NBF = Array.from({length:NB}, (_, b) => NLO*2**(b*NSTEP));                 // band centres
+const NEDGE = Array.from({length:NB+1}, (_, b) => NLO*2**((b-0.5)*NSTEP));       // band edges
+const FLAT_NZ = new Array(NB).fill(0), DEF_NZC = Math.log2(NLO) + NSTEP*(NB-1)/2;
+// Power density of the noise in each band (per FFT bin). In a voiced frame only the bins between harmonics count,
+// and the lower quartile is used (×3.5, which turns the quartile of noise power into its mean) so smeared harmonics don't count as noise.
+function noiseBands(P, f0){
+  const bw = NFS/NSPEC, dens = new Float64Array(NB); let Pn = 0;
+  for (let b=0;b<NB;b++){
+    const lo = Math.max(1, Math.ceil(NEDGE[b]/bw)), hi = Math.min(NSPEC/2-1, Math.max(lo, Math.floor(NEDGE[b+1]/bw)));
+    const all = [], gap = [];
+    for (let k=lo;k<=hi;k++){
+      all.push(P[k]);
+      if (f0){ const f = k*bw, d = Math.abs(f/f0 - Math.round(f/f0))*f0; if (d > Math.max(0.25*f0, 2.2*bw)) gap.push(P[k]); }
+    }
+    const mean = all.reduce((a, v) => a + v, 0)/all.length;
+    let v = mean;
+    if (f0){ if (gap.length){ gap.sort((a, c) => a - c); v = Math.min(mean, 3.5*gap[Math.floor(gap.length*0.25)]); } else v = Math.min(...all); }
+    dens[b] = v; Pn += v*all.length;
+  }
+  return {dens, Pn};
+}
+function nzFromDens(dens){
+  let mx = 0; dens.forEach(v => mx = Math.max(mx, v));
+  const nz = Array.from(dens, v => Math.max(-60, 10*Math.log10((v + 1e-30)/(mx + 1e-30))));
+  return {nz, nzc: nzCentroid(nz)};
+}
+// where the noise sits, in octaves (log2 Hz): power-weighted mean over the bands (each band's width grows with its frequency)
+function nzCentroid(nz){
+  let a = 0, b = 0; nz.forEach((d, i) => { const w = 10**(d/10)*NBF[i]; a += w*Math.log2(NBF[i]); b += w; });
+  return b > 0 ? a/b : DEF_NZC;
+}
+const DEF_HDB = Array.from({length:30}, (_, i) => Math.max(-80, -6*i));
+// Which moments really are fricatives. A real vowel always measures a little "noise" (breath, the room, a wobbly
+// pitch smearing the harmonics), and even a few percent of it is heard as hiss, so noise is only kept where it is
+// clearly a fricative: high-pitched hiss (centre at or above 2.5 kHz) that is a large share of the sound —
+// all of an unvoiced moment, or at least 20% of a voiced one (z, v). Decided by majority over 5 frames (≈ 0.1 s).
+const FRIC_CENTRE = Math.log2(2500), FRIC_SHARE_VOICED = 0.2;
+function fricLikeRaw(f){
+  if (f.nz == null || ndbOf(f) <= -100) return false;
+  if (nzcOf(f) < FRIC_CENTRE) return false;
+  return f.v === false ? true : noiseShareOf(f) >= FRIC_SHARE_VOICED;
+}
+function markFric(frames){
+  const raw = frames.map(fricLikeRaw);
+  frames.forEach((f, k) => { let c = 0, n = 0; for (let j=k-2;j<=k+2;j++) if (j>=0 && j<frames.length){ n++; if (raw[j]) c++; } f.fr = c*2 > n; });
+}
+// Keep noise only in fricative moments; everything else becomes pure voice at the moment's full level.
+// A recording with no voice at all is left as recorded (it is a noise sound on purpose).
+function cleanNoise(frames){
+  if (!frames.some(f => f.v !== false)) { frames.forEach(f => f.fr = true); return frames; }
+  markFric(frames);
+  frames.forEach(f => { if (!f.fr && f.ndb != null){ f.vdb = f.lev; f.ndb = -120; } });
+  return frames;
+}
+
+// A sound that changes over time: one frame every HOP samples, silence trimmed from both ends.
+// y is the sound at 11 025 Hz (pitch, harmonics, formants); y2 is the same sound at 22 050 Hz (loudness and noise).
+// Each frame has a voiced part (vdb: level of the harmonics) and a noise part (ndb: level of the noise, nz: its band shape).
+function analyzeTrack(y, y2){
+  const n = Math.floor(y.length/HOP);
+  if (n < 6) throw fail('That sound was too short.');
+  const rms = new Float64Array(n), rms2 = new Float64Array(n);
+  for (let i=0;i<n;i++){
+    const c=i*HOP; let s=0, m=0; for (let j=c-256;j<c+256;j++) if (j>=0 && j<y.length){ s+=y[j]*y[j]; m++; } rms[i] = Math.sqrt(s/Math.max(1,m));
+    const c2=2*c; s=0; m=0; for (let j=c2-512;j<c2+512;j++) if (j>=0 && j<y2.length){ s+=y2[j]*y2[j]; m++; } rms2[i] = Math.sqrt(s/Math.max(1,m));
+  }
+  let maxR2 = 0; for (const v of rms2) maxR2 = Math.max(maxR2, v);
+  if (maxR2 < 0.003) throw fail("Didn't hear anything.");
+  // silence = more than 26 dB below the loudest moment, or close to the room's background level (the quietest 5% of
+  // the recording; capped, because a recording with almost no silence would otherwise call its own sound "background")
+  const floor = [...rms2].sort((a, b) => a - b)[Math.floor(0.05*n)];
+  const thr2 = Math.max(0.05*maxR2, Math.min(2.5*floor, 0.25*maxR2), 0.002);
+  const act = []; for (let i=0;i<n;i++) if (rms2[i] >= thr2) act.push(i);
+  if (act.length < 6) throw fail('That sound was too short. Hold it a little longer.');
+  let fa = act[0], fb = act[act.length-1];
+  // pitch from the 11 kHz signal; a hiss like "s" has little energy there and no pitch, so it counts as unvoiced
+  let maxR = 0; for (let i=fa;i<=fb;i++) maxR = Math.max(maxR, rms[i]);
+  const thr = Math.max(0.1*maxR, 0.002), f0 = new Float64Array(n);
+  for (let i=fa;i<=fb;i++) if (rms[i] >= thr && rms2[i] >= thr2){ const f = yinAt(y, i*HOP - 512, true); if (f) f0[i] = f; }
+  // drop voiced runs shorter than 3 frames (stray pitch found in noise)
+  for (let i=fa;i<=fb;){ if (!f0[i]){ i++; continue; } let j=i; while (j<=fb && f0[j]) j++; if (j-i < 3) for (let k=i;k<j;k++) f0[k]=0; i=j; }
+  const vi = []; for (let i=fa;i<=fb;i++) if (f0[i]) vi.push(i);
+  const sm = vi.map((i,k) => median(vi.slice(Math.max(0,k-2), k+3).map(j => f0[j])));
+  vi.forEach((i,k) => f0[i] = sm[k]);
+  const N = 1024, P = {}, P2 = {};
+  const pw = i => P[i] || (P[i] = powerAt(y, i*HOP, N));
+  const pw2 = i => P2[i] || (P2[i] = powerAt(y2, 2*i*HOP, NSPEC));
+  const frames = [], voiced = [];
+  for (let i=fa;i<=fb;i++){
+    const lev = 20*Math.log10(rms2[i] + 1e-9), Q = pw2(i);
+    let Ptot = 0; for (let k=1;k<NSPEC/2;k++) Ptot += Q[k];
+    if (!f0[i]){
+      // unvoiced: all of it is noise; average 3 neighbouring spectra for a steadier shape
+      const A = pw2(Math.max(fa,i-1)), Cc = pw2(Math.min(fb,i+1)), Qm = new Float64Array(NSPEC/2);
+      for (let k=0;k<NSPEC/2;k++) Qm[k] = (A[k] + Q[k] + Cc[k])/3;
+      const {dens} = noiseBands(Qm, 0);
+      frames.push({lev, v:false, vdb:-120, ndb:lev, dens}); voiced.push(false); continue;
+    }
+    const S3 = new Float64Array(N/2), A = pw(Math.max(fa,i-1)), B0 = pw(i), C = pw(Math.min(fb,i+1));
+    for (let k=0;k<N/2;k++) S3[k] = A[k]+B0[k]+C[k];
+    let fm;
+    try { const c = i*HOP; fm = lpcFormants(Float32Array.from(y.slice(Math.max(0,c-240), Math.min(y.length, c+240)))); }
+    catch(e){ fm = {F:[500,1500,2500], B:[120,120,120]}; }
+    const {dens, Pn} = noiseBands(Q, f0[i]), fn = Math.min(1, Math.max(0, Pn/(Ptot || 1)));
+    frames.push({f0:f0[i], F:fm.F, B:fm.B, hdb:levelsFromPower(S3, N, f0[i]), lev, v:true,
+                 vdb: lev + 10*Math.log10(Math.max(1e-12, 1-fn)), ndb: lev + 10*Math.log10(Math.max(1e-12, fn)), dens});
+    voiced.push(true);
+  }
+  const idx = []; voiced.forEach((v,k) => v && idx.push(k));
+  for (let q=0;q<3;q++){
+    const Fs = idx.map((k,j) => median(idx.slice(Math.max(0,j-2), j+3).map(m => frames[m].F[q])));
+    const Bs = idx.map((k,j) => median(idx.slice(Math.max(0,j-2), j+3).map(m => frames[m].B[q])));
+    idx.forEach((k,j) => { frames[k].F[q] = Fs[j]; frames[k].B[q] = Bs[j]; });
+  }
+  // unvoiced frames borrow the voiced shape of the nearest voiced frame (silent, since vdb = -120) so blends stay smooth
+  for (let k=0;k<frames.length;k++){
+    if (voiced[k]) continue;
+    let a=k-1, b=k+1; while (a>=0 && !voiced[a]) a--; while (b<frames.length && !voiced[b]) b++;
+    const src = !idx.length ? null : (a<0) ? frames[b] : (b>=frames.length) ? frames[a] : (k-a <= b-k ? frames[a] : frames[b]);
+    Object.assign(frames[k], src ? {f0:src.f0, F:src.F.slice(), B:src.B.slice(), hdb:src.hdb}
+                                 : {f0:140, F:[500,1500,2500], B:[120,120,120], hdb:DEF_HDB});
+  }
+  // noise shape per frame, smoothed over 3 frames (in dB)
+  const raw = frames.map(f => nzFromDens(f.dens).nz);
+  frames.forEach((f, k) => {
+    const nb = [raw[Math.max(0,k-1)], raw[k], raw[Math.min(frames.length-1,k+1)]];
+    f.nz = FLAT_NZ.map((_, b) => (nb[0][b] + nb[1][b] + nb[2][b])/3);
+    const mx = Math.max(...f.nz); f.nz = f.nz.map(v => Math.max(-60, v - mx));
+    f.nzc = nzCentroid(f.nz); delete f.dens;
+  });
+  // noise only where it is a fricative; in a voiced recording, quiet breath at either end is trimmed like silence
+  let fA = fa, fB = fb;
+  if (frames.some(f => f.v)){
+    markFric(frames);
+    let a = 0, z = frames.length - 1;
+    while (a < z && !frames[a].v && !frames[a].fr) a++;
+    while (z > a && !frames[z].v && !frames[z].fr) z--;
+    frames.splice(z + 1); frames.splice(0, a); fA = fa + a; fB = fa + z;
+  }
+  cleanNoise(frames);
+  fa = fA; fb = fB;
+  const s0 = Math.max(0, 2*(fa*HOP - HOP)), s1 = Math.min(y2.length, 2*(fb*HOP + HOP));
+  const seg = Float32Array.from(y2.slice(s0, s1));
+  let pk = 0; for (const v of seg) pk = Math.max(pk, Math.abs(v));
+  if (pk > 0) for (let i=0;i<seg.length;i++) seg[i] *= 0.9/pk;
+  return {frames, ta: fa*HOP/AFS, tb: fb*HOP/AFS, seg, segRate:NFS};
+}
+// A held sound (a point): the middle 70% of the track, averaged. Its voiced part uses the steadiest stretch (as before) if it is mostly voiced.
+function pointFrame(tr, y){
+  const F = tr.frames, k0 = Math.floor(F.length*0.15), k1 = Math.max(k0+1, Math.ceil(F.length*0.85)), mid = F.slice(k0, k1);
+  const pmean = a => a.length ? 10*Math.log10(a.reduce((s, v) => s + 10**(v/10), 0)/a.length + 1e-30) : -120;
+  const vfr = mid.filter(f => f.v).length/mid.length, fric = mid.filter(f => f.fr), isFric = fric.length*2 > mid.length;
+  let vf = null;
+  if (vfr >= 0.4){ try { vf = analyzeSignal(y).frame; } catch(e){} }
+  if (!vf){ const vs = mid.filter(f => f.v); vf = vs.length ? vs[vs.length >> 1] : mid[mid.length >> 1]; }
+  const lev = pmean(mid.map(f => f.lev)), voiced = vfr >= 0.4;
+  if (!isFric)   // a vowel (or anything not clearly a fricative): voice only
+    return {f0:vf.f0, F:vf.F, B:vf.B, hdb:vf.hdb, v:true, fr:false, lev, vdb:lev, ndb:-120, nz:FLAT_NZ.slice(), nzc:DEF_NZC};
+  let nz = FLAT_NZ.map((_, b) => fric.reduce((s, f) => s + f.nz[b], 0)/fric.length);
+  const mx = Math.max(...nz); nz = nz.map(v => v - mx);
+  return {f0:vf.f0, F:vf.F, B:vf.B, hdb:vf.hdb, v:voiced, fr:true, lev,
+          vdb: voiced ? pmean(fric.map(f => f.vdb)) : -120, ndb: pmean(fric.map(f => f.ndb)), nz, nzc: nzCentroid(nz)};
+}
+
+// What a frame (or a blend) sounds like: a vowel, or a fricative judged from where its noise sits
+const FRIC = {
+  s:  {say:'s',  word:'see', vz:'z', vsay:'z',  vword:'zoo'},
+  'ʃ':{say:'sh', word:'she', vz:'ʒ', vsay:'zh', vword:'measure'},
+  f:  {say:'f',  word:'fee', vz:'v', vsay:'v',  vword:'vee'},
+  h:  {say:'h',  word:'he',  vz:'ɦ', vsay:'h',  vword:'ahead'},
+};
+const dbAmp = d => 10**(d/20);
+const vdbOf = f => f.vdb != null ? f.vdb : f.lev;          // sounds saved before noise was measured are all voice
+const ndbOf = f => f.ndb != null ? f.ndb : -120;
+const nzOf = f => f.nz || FLAT_NZ, nzcOf = f => f.nzc != null ? f.nzc : DEF_NZC;
+function noiseShareOf(f){ const a = dbAmp(vdbOf(f)), b = dbAmp(ndbOf(f)); return b*b/(a*a + b*b || 1); }
+// judged above 1 kHz only: below that, a voiced fricative's noise estimate picks up some of the voice
+function fricClass(nz){
+  let pb = -1; nz.forEach((v, b) => { if (NBF[b] >= 1000 && (pb < 0 || v > nz[pb])) pb = b; });
+  const hi = nz.filter((_, b) => NBF[b] >= 1000), mean = hi.reduce((a, v) => a + v, 0)/hi.length;
+  if (nz[pb] - mean < 7) return 'f';                          // flat hiss: f / th
+  return NBF[pb] >= 4500 ? 's' : NBF[pb] >= 1800 ? 'ʃ' : 'h';
+}
+// ns = share of the sound's power that is noise. A voiced fricative (z, v) is mostly voice by power, so a smaller
+// share also counts when the noise sits high (centre above 2 kHz), where a vowel has little.
+function soundKind(ns, nz, F, f0){
+  if (ns < 0.35 && !(ns >= 0.1 && nzCentroid(nz) >= Math.log2(2000))){ const v = nearestStd(F, f0); return {kind:'vowel', sym:v, say:VOW[v].say, word:VOW[v].word}; }
+  const c = fricClass(nz), fr = FRIC[c], voiced = ns < 0.85;
+  return voiced ? {kind:'fric', voiced, sym:fr.vz, say:fr.vsay, word:fr.vword} : {kind:'fric', voiced, sym:c, say:fr.say, word:fr.word};
+}
+const kindOfFrame = f => soundKind(noiseShareOf(f), nzOf(f), f.F, f.f0);
+
+
+// ---------- State ----------
+const S = {
+  els:[], nextId:1, nextColor:0, mode:'record', source:'mic', match:null, preview:null, prevT:0,
+  hoverOn:true, fixedF0:140, pitchMode:'rec', lowF:80, highF:640, semis:false, headF0:null, blend:'formant', follow:true, vib:true, vol:0.6,
+  cap:null, clip:null, clip2:null, clipName:'', mic:'off', noise:true, morph:true, busy:false,
+  rest:null, radius:0.35, parts:'face'
+};
+let levRef = -20;
+function recomputeLevRef(){ let m = -Infinity; S.els.forEach(el => el.frames.forEach(f => m = Math.max(m, f.lev))); levRef = isFinite(m) ? m : -20; }
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+// ---------- Synthesis ----------
+// ---------- Synthesis ----------
+function fsetOf(a){
+  const F4 = Math.max(3300, a.F[2]+600), F5 = Math.max(4200, F4+800);
+  return {F:[a.F[0],a.F[1],a.F[2],F4,F5], B:[a.B[0],a.B[1],a.B[2],250,300]};
+}
+function blendSets(sets, w){
+  const F=[0,0,0,0,0], B=[0,0,0,0,0];
+  sets.forEach((s,k)=>{ for (let i=0;i<5;i++){ F[i] += w[k]*Math.log(s.F[i]); B[i] += w[k]*s.B[i]; } });
+  return {F:F.map(Math.exp), B};
+}
+function envMag(f, set){
+  let g = 1; const w = 2*Math.PI*f;
+  for (let i=0;i<5;i++){
+    const s = Math.PI*set.B[i], wf = 2*Math.PI*set.F[i];
+    g *= (s*s + wf*wf) / Math.sqrt((s*s + (w-wf)**2) * (s*s + (w+wf)**2));
+  }
+  return g;
+}
+function envDB(a, f){
+  const h = a.hdb, x = f/a.f0 - 1;
+  if (x <= 0) return h[0];
+  const i = Math.floor(x);
+  if (i >= h.length-1){ const fl = h.length*a.f0; return h[h.length-1] - 12*Math.log2(f/fl); }
+  const t = x-i; return h[i]*(1-t) + h[i+1]*t;
+}
+const numH = f0 => Math.min(MAXH, Math.floor(FMAX / f0));
+function peakFormants(a, f0){
+  let i1=-1, i2=-1;
+  a.forEach((v,i)=>{ const f=(i+1)*f0; if (f>=200 && f<=1000 && (i1<0 || v>a[i1])) i1=i; });
+  const F1 = i1>=0 ? (i1+1)*f0 : 500, lo = Math.max(F1+250, 650);
+  a.forEach((v,i)=>{ const f=(i+1)*f0; if (f>=lo && f<=3000 && (i2<0 || v>a[i2])) i2=i; });
+  return [F1, i2>=0 ? (i2+1)*f0 : 1500];
+}
+
+// Noise synthesis: white noise through one band-pass filter per band. A band-pass with peak gain 1 passes
+// noise power in proportion to its equivalent noise bandwidth, (π/2)·fc/Q.
+const NQ = 4, ENBW = NBF.map(fc => Math.PI/2*fc/NQ);
+// Neighbouring filters overlap, so their outputs partly add up; NX[b][c] holds the exact overlap of filters b and c
+// (∫ Re(H_b·conj H_c) df, from the filters' own frequency responses), so the noise level comes out right for any shape.
+let NX = null;
+const outRate = () => ac ? ac.sampleRate : 48000;
+function noisePower(g){
+  const fsOut = outRate(); let P = 0;
+  if (NX){ for (let b=0;b<NB;b++){ if (!g[b]) continue; for (let c=0;c<NB;c++) P += g[b]*g[c]*NX[b][c]; } }
+  else g.forEach((v, b) => P += v*v*ENBW[b]);
+  return P/(fsOut/2);
+}
+const bandPower = (g, b) => g[b]*g[b]*(NX ? NX[b][b] : ENBW[b])/(outRate()/2);
+function noiseGains(nz, rms){
+  const g = new Array(NB).fill(0);
+  if (!(rms > 0)) return g;
+  const fsOut = outRate();
+  nz.forEach((d, b) => { if (NBF[b] < fsOut*0.45) g[b] = 10**(d/20); });
+  const k = rms/Math.sqrt(noisePower(g) || 1);
+  return g.map(v => v*k);
+}
+// Blend noise shapes. In Formants mode each shape is first slid along the (log) frequency axis to the blended
+// centre, so the hiss of "s" moves smoothly down to "sh" instead of fading out in one place and in at another.
+// In Harmonic levels mode the band levels are simply averaged in dB.
+function blendNoise(Cn){
+  const out = new Array(NB).fill(0);
+  if (S.blend === 'formant'){
+    let c = 0; Cn.forEach(([f, w]) => c += w*nzcOf(f));
+    Cn.forEach(([f, w]) => {
+      const z = nzOf(f), sh = (c - nzcOf(f))/NSTEP;
+      for (let b=0;b<NB;b++){ const q = clamp(b - sh, 0, NB-1), i = Math.floor(q), u = q - i; out[b] += w*(i >= NB-1 ? z[NB-1] : z[i]*(1-u) + z[i+1]*u); }
+    });
+  } else Cn.forEach(([f, w]) => { const z = nzOf(f); for (let b=0;b<NB;b++) out[b] += w*z[b]; });
+  const mx = Math.max(...out); return out.map(v => v - mx);
+}
+// A whispered vowel: noise shaped by the vowel's resonances (its formant envelope, plus lip radiation, +6 dB/octave up to 6 kHz)
+function whisperShape(set){
+  const d = NBF.map(f => 20*Math.log10(envMag(f, set)*Math.min(f, 6000)/1000 + 1e-12));
+  const mx = Math.max(...d); return d.map(v => Math.max(-60, v - mx));
+}
+const normW = A => { let t = 0; A.forEach(a => t += a[1]); return t > 0 ? A.map(([f, w]) => [f, w/t]) : []; };
+
+// What is played: the one sound whose face matches yours (or the one being previewed). No blending between sounds.
+let cur = {none:true, items:[], amps:[], F:[], f0:140, ng:new Array(NB).fill(0), gv:1, gn:0};
+function compute(){
+  const el = S.preview || (S.match && S.match.el);
+  if (!el){ cur = {none:true, items:[], amps:[], F:[], f0:cur.f0 || 140, ng:new Array(NB).fill(0), gv:1, gn:0}; return; }
+  const items = [{el, w:1}];
+  let C = normW(el.frames.map(f => [f, 1]));
+  // each sound brings a voiced part and a noise part; their amplitudes cross-fade with the blend weights
+  let lev = 0, Av = 0, An = 0;   // (reassigned below by Morph)
+  C.forEach(([f,w]) => { lev += w*f.lev; Av += w*dbAmp(vdbOf(f)); An += w*dbAmp(ndbOf(f)); });
+  if (!S.noise) An = 0;
+  // the voiced part's shape and pitch come from the sounds in proportion to how much voice each brings; likewise for noise
+  const Cv = normW(C.map(([f,w]) => [f, w*dbAmp(vdbOf(f))]).filter(c => c[1] > 1e-9));
+  const fricC = C.filter(([f]) => ndbOf(f) > -100), vowC = C.filter(([f]) => ndbOf(f) <= -100);   // sounds with hiss / pure vowels
+  const Cn = normW(fricC.map(([f,w]) => [f, w*dbAmp(ndbOf(f))]));
+  // Morph between vowels and fricatives, in stages, by u = the vowels' share of the pull (0 at the fricative, 1 at the vowel):
+  //   u 0 → 0.5: the hiss keeps its full strength while its shape turns into a whispered version of the vowel;
+  //   u 0.25 → 1: the voice comes in (silent until u = 0.25); u 0.5 → 1: the hiss fades out.
+  // So "s" → whispered "a" → breathy "a" → "a". (Crossfade: each part's loudness simply follows the weights.)
+  let morphT = 0;
+  if (S.morph && S.noise && fricC.length && vowC.length){
+    const Wf = fricC.reduce((a, c) => a + c[1], 0), Wv = vowC.reduce((a, c) => a + c[1], 0), u = Wv/(Wf + Wv);
+    const Mv = vowC.reduce((a, [f, w]) => a + w*dbAmp(vdbOf(f)), 0)/Wv;              // the vowels' (average) voice amplitude
+    const AvF = fricC.reduce((a, [f, w]) => a + w*dbAmp(vdbOf(f)), 0);              // voice from voiced fricatives (z, v), as before
+    const Mn = fricC.reduce((a, [f, w]) => a + w*dbAmp(ndbOf(f)), 0)/Wf;            // the fricatives' (average) hiss amplitude
+    Av = AvF + Mv*clamp((u - 0.25)/0.75, 0, 1);
+    An = Mn*clamp((1 - u)/0.5, 0, 1);
+    morphT = clamp(u/0.5, 0, 1);
+  }
+  const shapeC = Cv.length ? Cv : C;
+  let lf = 0; shapeC.forEach(([f,w]) => lf += w*Math.log(f.f0));
+  const f0rec = Math.exp(lf), f0 = S.pitchMode === 'fixed' ? S.fixedF0
+    : (S.pitchMode === 'head' && S.headF0) ? S.headF0
+    : Math.min(PMAX, Math.max(PMIN, f0rec));
+  let amps, set = null, F, est = false;
+  if (S.blend === 'formant'){
+    set = blendSets(shapeC.map(c => fsetOf(c[0])), shapeC.map(c => c[1]));
+    amps = []; for (let n=1;n<=numH(f0);n++) amps.push(envMag(n*f0, set)/n);
+    F = set.F.slice(0,3);
+  } else {
+    amps = [];
+    for (let n=1;n<=numH(f0);n++){ let db=0; shapeC.forEach(([fr,w]) => db += w*envDB(fr, n*f0)); amps.push(10**(db/20)); }
+    F = peakFormants(amps, f0); est = true;
+  }
+  const tot = Math.hypot(Av, An) || 1, gv = S.noise ? Av/tot : 1, gn = S.noise ? An/tot : 0;
+  let ss=0; amps.forEach(a=>ss+=a*a/2);
+  const g = S.follow ? Math.min(1, Math.max(0.02, 10**((lev - levRef)/20))) : 1;
+  const norm = 0.2*g*gv / Math.sqrt(ss || 1); amps = amps.map(a=>a*norm);
+  let nz = Cn.length ? blendNoise(Cn) : FLAT_NZ.slice();
+  // Morph: the hiss takes on the resonances of the vowels nearby, in proportion to their pull, so between "s" and "a"
+  // you pass through a whispered "a" (the shapes are averaged in dB, like the formants). Vowels alone still have no hiss.
+  if (morphT > 0){
+    const vw = normW(vowC), wh = whisperShape(blendSets(vw.map(c => fsetOf(c[0])), vw.map(c => c[1])));
+    nz = nz.map((v, b) => (1 - morphT)*v + morphT*wh[b]);
+    const mx = Math.max(...nz); nz = nz.map(v => v - mx);
+  }
+  const ng = noiseGains(nz, 0.2*g*gn);
+  cur = {none:false, items, C, Cv, f0, f0rec, set, amps, F, est, norm, lev, g, gv, gn, nz, nzc:nzCentroid(nz), ng, shapeC, morphT};
+}
+function nearestStd(F, f0){
+  const col = f0 > 165 ? 'w' : 'm'; let best=null, bd=Infinity;
+  for (const key in VOW){ const t = VOW[key][col]; const d = Math.log(F[0]/t[0])**2 + 0.6*Math.log(F[1]/t[1])**2; if (d<bd){bd=d; best=key;} }
+  return best;
+}
+// ---------- Audio ----------
+let ac=null, master, oscs=[], gains=[], vibG=[], lfo, origSrc=null, nGains=[];
+const VIB_CENTS = 18;
+function ensureAudio(){
+  if (ac){ if (ac.state==='suspended') ac.resume(); return; }
+  ac = new (window.AudioContext || window.webkitAudioContext)();
+  master = ac.createGain(); master.gain.value = 0;
+  const comp = ac.createDynamicsCompressor();
+  comp.threshold.value=-6; comp.ratio.value=10; comp.attack.value=0.003; comp.release.value=0.2;
+  master.connect(comp); comp.connect(ac.destination);
+  lfo = ac.createOscillator(); lfo.frequency.value = 5.2; lfo.start();
+  for (let n=1;n<=MAXH;n++){
+    const o = ac.createOscillator(); o.frequency.value = n*140;
+    const g = ac.createGain(); g.gain.value = 0;
+    const vg = ac.createGain(); vg.gain.value = 0;
+    lfo.connect(vg); vg.connect(o.frequency); o.connect(g); g.connect(master); o.start();
+    oscs.push(o); gains.push(g); vibG.push(vg);
+  }
+  // noise generator for fricatives and breath: 2 s of Gaussian white noise, looped, through one band-pass filter + gain per band
+  const nbuf = ac.createBuffer(1, ac.sampleRate*2, ac.sampleRate), nd = nbuf.getChannelData(0);
+  for (let i=0;i<nd.length;i+=2){
+    const r = Math.sqrt(-2*Math.log(Math.random() || 1e-12)), a = 2*Math.PI*Math.random();
+    nd[i] = r*Math.cos(a); if (i+1 < nd.length) nd[i+1] = r*Math.sin(a);
+  }
+  const ns = ac.createBufferSource(); ns.buffer = nbuf; ns.loop = true;
+  const bps = NBF.map(fc => {
+    const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = Math.min(fc, ac.sampleRate*0.45); bp.Q.value = NQ;
+    const g = ac.createGain(); g.gain.value = 0; ns.connect(bp); bp.connect(g); g.connect(master); nGains.push(g);
+    return bp;
+  });
+  ns.start();
+  // overlap of every pair of filters, integrated over a log-spaced frequency grid
+  const FR = 1500, fq = new Float32Array(FR), top = ac.sampleRate*0.499;
+  for (let i=0;i<FR;i++) fq[i] = 20*(top/20)**(i/(FR-1));
+  const df = Array.from(fq, (f, i) => ((fq[Math.min(FR-1, i+1)] - fq[Math.max(0, i-1)])/2));
+  const Hm = [], Hp = [];
+  bps.forEach(bp => { const m = new Float32Array(FR), ph = new Float32Array(FR); bp.getFrequencyResponse(fq, m, ph); Hm.push(m); Hp.push(ph); });
+  NX = NBF.map((_, b) => NBF.map((_, c) => { let a = 0; for (let i=0;i<FR;i++) a += Hm[b][i]*Hm[c][i]*Math.cos(Hp[b][i] - Hp[c][i])*df[i]; return a; }));
+  pushAudio();
+}
+function pushAudio(){
+  if (!ac) return;
+  const t = ac.currentTime, nyq = ac.sampleRate/2, k = 2**(VIB_CENTS/1200) - 1, f0 = cur.f0 || 140;
+  for (let i=0;i<MAXH;i++){
+    const f = (i+1)*f0, a = (!cur.none && i<cur.amps.length && f<nyq) ? cur.amps[i] : 0;
+    gains[i].gain.setTargetAtTime(a, t, 0.02);
+    if (f < nyq) oscs[i].frequency.setTargetAtTime(f, t, 0.02);
+    vibG[i].gain.setTargetAtTime(S.vib ? f*k : 0, t, 0.05);
+  }
+  for (let b=0;b<nGains.length;b++) nGains[b].gain.setTargetAtTime(cur.none ? 0 : cur.ng[b], t, 0.03);
+  gate();
+}
+function sounding(){ return !S.cap && !cur.none && (!!S.preview || (S.hoverOn && !!S.match)); }
+function gate(){
+  if (!ac) return;
+  const open = sounding();
+  master.gain.setTargetAtTime(open ? S.vol : 0, ac.currentTime, open ? 0.015 : 0.05);
+}
+
+function playBuffer(f32, rate){
+  ensureAudio();
+  try { origSrc && origSrc.stop(); } catch(e){}
+  if (!f32 || !f32.length) return null;
+  const buf = ac.createBuffer(1, f32.length, rate || AFS); buf.copyToChannel(f32, 0);
+  const src = ac.createBufferSource(), g = ac.createGain(), t = ac.currentTime, d = buf.duration;
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(S.vol*0.8, t+0.02);
+  g.gain.setValueAtTime(S.vol*0.8, Math.max(t+0.02, t+d-0.05)); g.gain.linearRampToValueAtTime(0, t+d);
+  src.buffer = buf; src.connect(g); g.connect(ac.destination); src.start(); origSrc = src;
+  return src;
+}
+// ---------- Getting sound in ----------
+async function toAFS(x, sr, rate){
+  const R = rate || AFS;
+  if (sr === R) return x;
+  try {
+    const len = Math.ceil(x.length*R/sr), oc = new OfflineAudioContext(1, len, R);
+    const b = oc.createBuffer(1, x.length, sr); b.copyToChannel(x, 0);
+    const s = oc.createBufferSource(); s.buffer = b; s.connect(oc.destination); s.start();
+    const out = await oc.startRendering(); return out.getChannelData(0).slice();
+  } catch(e){
+    const r = sr/R, len = Math.floor(x.length/r), y = new Float32Array(len), half = Math.max(1, Math.round(r/2));
+    for (let i=0;i<len;i++){ const c = Math.round(i*r); let s=0, n=0; for (let j=c-half;j<=c+half;j++) if (j>=0 && j<x.length){ s+=x[j]; n++; } y[i] = s/n; }
+    return y;
+  }
+}
+
+let MIC = null, micLevel = 0, micPending = null;
+const MIC_AUDIO = {echoCancellation:false, noiseSuppression:false, autoGainControl:false};
+// Connect a microphone stream to the recorder. Takes a stream that was already granted (for example together with the camera).
+function attachMic(stream){
+  const tr = stream.getAudioTracks()[0];
+  if (!tr) throw new Error('no microphone track');
+  const src = ac.createMediaStreamSource(stream), sp = ac.createScriptProcessor(1024, 1, 1), z = ac.createGain();
+  z.gain.value = 0;
+  sp.onaudioprocess = ev => {
+    const d = ev.inputBuffer.getChannelData(0); let s = 0; for (let i=0;i<d.length;i++) s += d[i]*d[i];
+    micLevel = Math.sqrt(s/d.length);
+    if (S.cap && S.cap.kind === 'mic'){ S.cap.chunks.push(new Float32Array(d)); S.cap.level = micLevel; }
+  };
+  src.connect(sp); sp.connect(z); z.connect(ac.destination);
+  // if the system or another app takes the microphone away, say so instead of asking again on our own
+  tr.addEventListener('ended', () => { if (MIC && MIC.stream === stream){ disableMic(); say('warn', 'The microphone stopped. Click Turn on microphone to use it again.'); } });
+  MIC = {stream, src, sp, z}; S.mic = 'on'; S.micErr = ''; renderSrc(); meterLoop();
+}
+// Ask for the microphone. Only one question at a time: a second call while one is open waits for the same answer.
+function enableMic(){
+  ensureAudio();
+  if (MIC) return Promise.resolve(true);
+  if (micPending) return micPending;
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){ S.mic = 'blocked'; renderSrc(); return Promise.resolve(false); }
+  S.mic = 'asking'; renderSrc();
+  micPending = (async () => {
+    let stream;
+    try { stream = await navigator.mediaDevices.getUserMedia({audio:MIC_AUDIO}); }
+    catch(e){ S.mic = 'blocked'; S.micErr = e && e.name || ''; renderSrc(); return false; }
+    try { attachMic(stream); return true; }
+    catch(e){ stream.getTracks().forEach(t => t.stop()); S.mic = 'error'; S.micErr = e && e.message || String(e); renderSrc(); return false; }
+  })();
+  micPending.finally(() => { micPending = null; });
+  return micPending;
+}
+function disableMic(){
+  if (!MIC) return;
+  try { MIC.src.disconnect(); MIC.sp.disconnect(); MIC.z.disconnect(); } catch(e){}
+  MIC.stream.getTracks().forEach(t => t.stop()); MIC = null; S.mic = 'off'; micLevel = 0; renderSrc();
+}
+function meterLoop(){
+  if (!MIC) return;
+  const m = document.querySelector('#srcline .lvl i'); if (m) m.style.width = Math.min(100, micLevel*400).toFixed(0)+'%';
+  requestAnimationFrame(meterLoop);
+}
+
+const fileIn = document.getElementById('file');
+fileIn.addEventListener('change', async () => {
+  const f = fileIn.files && fileIn.files[0]; fileIn.value = '';
+  if (!f) return;
+  ensureAudio(); say('info', 'Reading ' + f.name + '…');
+  try {
+    const buf = await ac.decodeAudioData(await f.arrayBuffer());
+    const x = new Float32Array(buf.length);
+    for (let c=0;c<buf.numberOfChannels;c++){ const d = buf.getChannelData(c); for (let i=0;i<d.length;i++) x[i] += d[i]/buf.numberOfChannels; }
+    S.clip = await toAFS(x, buf.sampleRate); S.clip2 = await toAFS(x, buf.sampleRate, NFS); S.clipName = f.name;
+    say('ok', `${f.name} is loaded. Make a face and press Space to play it from the start and learn it with that face.`);
+    renderSrc();
+  } catch(e){ say('warn', "This browser can't open that file. Try a WAV or MP3."); }
+});
+
+// ---------- Recording a sound together with a face ----------
+// via: 'key' (Space), 'button' (the Record button)
+function clipLevelAt(t){
+  const c = Math.round(t*NFS), x = S.clip2; let s=0, n=0;
+  for (let j=c-256;j<c+256;j++) if (j>=0 && j<x.length){ s+=x[j]*x[j]; n++; }
+  return n ? Math.sqrt(s/n) : 0;
+}
+async function startCapture(via){
+  if (S.cap || S.busy) return;
+  if (S.mode !== 'record'){ say('info', 'Listen only is on, so nothing is recorded. Switch to Record to learn a new sound.'); return; }
+  if (S.els.length >= MAXEL){ say('warn', `You've learned ${MAXEL} sounds, the most this page holds. Delete one to add another.`); return; }
+  if (CAM.state !== 'on'){ say('warn', 'Start the camera first: each sound is learned together with the face you make while you record it.'); return; }
+  if (!CAM.face){ say('warn', "The camera can't see your face. Face the camera, then press Space again."); return; }
+  if (CAM.collect){ say('info', 'Still learning a face. Wait a moment, then press Space again.'); return; }
+  stopPreview();
+  if (S.source === 'mic'){
+    if (S.mic !== 'on'){
+      const ok = await enableMic();
+      if (ok) say('ok', 'The microphone is on. Press Space again and make your sound while holding a face.');
+      return;
+    }
+    S.cap = {kind:'mic', via, chunks:[], level:0, t0:performance.now(), faces:[], snaps:[], snapT:-1};
+  } else {
+    if (!S.clip){ say('warn', 'Load an audio file first, or switch the source to Microphone.'); return; }
+    const src = playBuffer(S.clip2, NFS);
+    S.cap = {kind:'file', via, src, level:0, t0:performance.now(), faces:[], snaps:[], snapT:-1};
+  }
+  const limit = S.source === 'mic' ? MAXCAP : Math.min(MAXCAP, S.clip2.length/NFS);
+  S.cap.timer = setTimeout(finishCapture, limit*1000);
+  S.match = null; hideSay(); update(); capLoop(); renderRec();
+}
+function capLoop(){
+  if (!S.cap) return;
+  const t = (performance.now() - S.cap.t0)/1000;
+  if (S.cap.kind === 'file') S.cap.level = clipLevelAt(t);
+  CAM.dirty = true;
+  requestAnimationFrame(capLoop);
+}
+// called for every tracked face while recording
+function capFace(v){
+  const c = S.cap, t = (performance.now() - c.t0)/1000;
+  c.faces.push({t, v:v.slice(), l:c.level});
+  if (t - c.snapT >= 0.2 && c.snaps.length < 80){ const im = snapshot(); if (im){ c.snaps.push({t, im}); c.snapT = t; } }
+}
+const meanVec = vs => { const m = new Array(NF).fill(0); vs.forEach(v => v.forEach((a, k) => m[k] += a/vs.length)); return m; };
+const LIVE_THR = 0.01;
+async function finishCapture(){
+  const c = S.cap; if (!c) return;
+  S.cap = null; clearTimeout(c.timer); S.busy = true; renderRec();
+  const tEnd = (performance.now() - c.t0)/1000;
+  let x, sr;
+  if (c.kind === 'mic'){
+    let n = 0; c.chunks.forEach(k => n += k.length);
+    x = new Float32Array(n); let o = 0; c.chunks.forEach(k => { x.set(k, o); o += k.length; });
+    sr = ac.sampleRate;
+  } else {
+    try { c.src && c.src.stop(); } catch(e){}
+    x = S.clip2.slice(0, Math.min(S.clip2.length, Math.round(tEnd*NFS))); sr = NFS;
+  }
+  gate(); CAM.dirty = true;
+  say('info', 'Measuring harmonics and noise…');
+  try {
+    if (!c.faces.length) throw fail("The camera didn't see your face while you recorded, so there is no face to link the sound to.");
+    const y = await toAFS(x, sr), y2 = await toAFS(x, sr, NFS);
+    const tr = analyzeTrack(y, y2);
+    // the face while the sound was heard, without the first and last 15% (the face is still moving into or out of shape)
+    let fs = c.faces.filter(q => q.t >= tr.ta - 0.05 && q.t <= tr.tb + 0.05);
+    if (fs.length >= 6){ const k = Math.floor(fs.length*0.15); fs = fs.slice(k, fs.length - k); }
+    if (!fs.length) fs = c.faces;
+    const face = meanVec(fs.map(q => q.v)), tm = (tr.ta + tr.tb)/2;
+    let thumb = null, bd = Infinity; c.snaps.forEach(s => { const d = Math.abs(s.t - tm); if (d < bd){ bd = d; thumb = s.im; } });
+    const frame = pointFrame(tr, y), k = kindOfFrame(frame);
+    // a short default name from what it sounds like: "ah", "s", "ah 2"…
+    const base = k.say, same = S.els.filter(e => e.name === base || e.name.startsWith(base + ' ')).length;
+    const el = {name: same ? `${base} ${same + 1}` : base, face, thumb, frames:[frame], seg:tr.seg, segRate:tr.segRate,
+                id:S.nextId++, color:SLOT[S.nextColor++ % SLOT.length]};
+    // is another sound's face close to this one? Then the two may get mixed up.
+    let near = null, nd = Infinity;
+    S.els.forEach(e => { const d = faceDist(face, e.face); if (d < nd){ nd = d; near = e; } });
+    S.els.push(el); recomputeLevRef();
+    const what = k.kind === 'vowel' ? `a vowel like ${k.sym} ("${k.say}" as in ${k.word}), ${Math.round(frame.f0)} Hz`
+      : `a ${k.voiced ? 'voiced ' : ''}fricative like "${k.say}" (as in ${k.word})`;
+    const restClose = S.rest && faceDist(face, S.rest) < S.radius*0.6;
+    say(near && nd < S.radius*0.8 || restClose ? 'warn' : 'ok', `Learned "${el.name}": ${what}. Make the same face to play it.`
+      + (near && nd < S.radius*0.8 ? ` Its face is very close to "${near.name}", so the two may get mixed up; try a more different face, or press Re-learn face.` : '')
+      + (restClose ? ' Its face is close to your resting face, so it may be hard to play; try a clearer face.' : ''));
+    buildList(); update(); save();
+  } catch(e){
+    say('warn', (e.user ? e.message : "Couldn't measure that sound.") + ' Nothing was learned.');
+  }
+  S.busy = false; renderRec(); CAM.dirty = true;
+}
+
+// ---------- Learning a face without a sound (resting face, or a new face for a sound) ----------
+const COLLECT_MS = 1000;
+function collectFace(kind, el){
+  if (CAM.state !== 'on'){ say('warn', 'Start the camera first.'); return; }
+  if (S.cap || S.busy) return;
+  if (!CAM.face){ say('warn', "The camera can't see your face. Face the camera and try again."); return; }
+  stopPreview();
+  CAM.collect = {kind, el, vs:[], t0:performance.now(), until:performance.now() + COLLECT_MS};
+  S.match = null; update();
+  say('info', kind === 'rest' ? 'Learning your resting face: relax your face and keep your mouth closed for a second…'
+    : `Learning a new face for "${el.name}": hold the face for a second…`);
+}
+function finishCollect(){
+  const c = CAM.collect; CAM.collect = null;
+  if (c.vs.length < 4){ say('warn', "Didn't see your face clearly enough. Try again."); return; }
+  const k = Math.floor(c.vs.length*0.2), m = meanVec(c.vs.slice(k));
+  if (c.kind === 'rest'){ S.rest = m; renderRest(); say('ok', 'Learned your resting face. Nothing plays while your face is closest to it.'); }
+  else if (S.els.includes(c.el)){ c.el.face = m; const im = snapshot(); if (im) c.el.thumb = im; buildList(); say('ok', `Learned a new face for "${c.el.name}".`); }
+  save(); update();
+}
+
+// ---------- Previewing a sound without the face ----------
+function previewEl(el){ ensureAudio(); clearTimeout(S.prevT); S.preview = el; update(); S.prevT = setTimeout(stopPreview, 1200); }
+function stopPreview(){ clearTimeout(S.prevT); if (!S.preview) return; S.preview = null; update(); }
+
+// ---------- Saving in this browser ----------
+const LS = 'face-sound-map-v1';
+function enc(f32){
+  const i16 = new Int16Array(f32.length); for (let i=0;i<f32.length;i++) i16[i] = Math.max(-1, Math.min(1, f32[i]))*32767;
+  const u8 = new Uint8Array(i16.buffer); let s = '';
+  for (let i=0;i<u8.length;i+=0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i+0x8000));
+  return btoa(s);
+}
+function dec(b64){
+  const s = atob(b64), u8 = new Uint8Array(s.length); for (let i=0;i<s.length;i++) u8[i] = s.charCodeAt(i);
+  const i16 = new Int16Array(u8.buffer), f = new Float32Array(i16.length); for (let i=0;i<i16.length;i++) f[i] = i16[i]/32767;
+  return f;
+}
+const r1 = v => Math.round(v*10)/10, r4 = v => Math.round(v*1e4)/1e4;
+let saveT = 0;
+function save(){
+  clearTimeout(saveT);
+  saveT = setTimeout(() => {
+    const pack = (audio, thumbs) => JSON.stringify({
+      nextId:S.nextId, nextColor:S.nextColor, blend:S.blend, noise:S.noise, pitchMode:S.pitchMode, fixedF0:S.fixedF0, lowF:S.lowF, highF:S.highF, semis:S.semis, follow:S.follow,
+      radius:S.radius, parts:S.parts, feat:FEAT, rest: S.rest ? S.rest.map(r4) : null,
+      cam:{far:CAM.far, near:CAM.near, mirror:CAM.mirror, skel:CAM.skel, vidA:CAM.vidA, delegate:CAM.delegate},
+      els:S.els.map(e => ({id:e.id, name:e.name, color:e.color, segRate:e.segRate, face:e.face.map(r4), thumb: thumbs ? e.thumb : null,
+        frames:e.frames.map(f => ({f0:r1(f.f0), F:f.F.map(Math.round), B:f.B.map(Math.round), lev:r1(f.lev), hdb:f.hdb.map(r1),
+          v: f.v === false ? 0 : 1, fr: f.fr ? 1 : 0, vdb:r1(vdbOf(f)), ndb:r1(ndbOf(f)), nz: f.nz ? f.nz.map(r1) : undefined, nzc: f.nzc != null ? Math.round(f.nzc*1000)/1000 : undefined})),
+        seg: audio ? enc(e.seg) : null}))
+    });
+    // if the browser runs out of room: drop the recordings first, then the pictures; the sounds and faces still load
+    try { localStorage.setItem(LS, pack(true, true)); }
+    catch(e){ try { localStorage.setItem(LS, pack(false, true)); } catch(e2){ try { localStorage.setItem(LS, pack(false, false)); } catch(e3){} } }
+  }, 400);
+}
+function load(){
+  try {
+    const d = JSON.parse(localStorage.getItem(LS) || 'null'); if (!d) return;
+    S.nextId = d.nextId || 1; S.nextColor = d.nextColor || 0;
+    S.blend = d.blend === 'harm' ? 'harm' : 'formant';
+    S.pitchMode = ['fixed','rec','head'].includes(d.pitchMode) ? d.pitchMode : 'rec';
+    if (d.lowF) S.lowF = d.lowF; if (d.highF) S.highF = d.highF; S.semis = !!d.semis;
+    S.fixedF0 = d.fixedF0 || 140; S.follow = d.follow !== false; S.noise = d.noise !== false;
+    if (d.radius) S.radius = d.radius; S.parts = d.parts === 'mouth' ? 'mouth' : 'face';
+    if (d.cam){ CAM.mirror = d.cam.mirror !== false; CAM.skel = d.cam.skel !== false; if (d.cam.vidA != null) CAM.vidA = d.cam.vidA; CAM.delegate = d.cam.delegate === 'GPU' ? 'GPU' : 'CPU';
+      if (d.cam.far && d.cam.near && d.cam.near > d.cam.far){ CAM.far = d.cam.far; CAM.near = d.cam.near; } }
+    // faces are stored by feature name, so a change in the feature list doesn't scramble them
+    const names = d.feat || FEAT, remap = v => FEAT.map(n => { const i = names.indexOf(n); return i >= 0 && v[i] != null ? v[i] : 0; });
+    S.rest = d.rest ? remap(d.rest) : null;
+    S.els = (d.els || []).filter(e => e.frames && e.frames.length && e.face).map(e => ({...e, face:remap(e.face), seg: e.seg ? dec(e.seg) : new Float32Array(0),
+      frames: e.frames.map(f => ({...f, v: f.v !== 0, fr: !!f.fr}))}));
+  } catch(e){ S.els = []; }
+}
+
+// ---------- Theme ----------
+let T = {};
+function readTheme(){
+  const cs = getComputedStyle(document.documentElement);
+  for (const k of ['card','ink','muted','line','accent','grid','dots','paper','rec','pitch','rhand','noise','f-display','f-body','f-mono']) T[k] = cs.getPropertyValue('--'+k).trim();
+  const th = document.documentElement.dataset.theme;
+  T.dark = th === 'dark' || (th !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+}
+
+// ---------- Camera and face tracking ----------
+const MPV = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+const MODEL = 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
+const video = document.getElementById('cam');
+const CAM = {state:'off', stream:null, lm:null, lmDel:'', lastT:-1, raf:0, timer:0, face:null, pitch:null, err:'',
+             far:0.09, near:0.2, mirror:true, skel:true, vidA:0.8, delegate:'CPU', collect:null, dists:new Map(), dRest:Infinity, why:'none',
+             pend:undefined, pendN:0, autoRest:false,
+             dirty:true, detecting:false, errN:0, lastErr:'', useCanvas:false, ms:0, nDet:0, fps:0, slow:0, lastAdvance:0, lastVT:-1, diagT:0, stalled:false};
+const DETECT_GAP = 33;        // at most ~30 tracker runs per second, so drawing and audio always get time on the main thread
+const LOST_FRAMES = 8;        // frames without a face before it counts as gone
+const SWITCH_FRAMES = 2;      // frames in a row a new match must win before the sound changes (stops flicker)
+const FACE_SMOOTH = 0.6;      // how fast the face measurements follow the tracker (1 = no smoothing)
+
+// The face is described by MediaPipe's blendshapes: about 50 face movements, each 0–1. Blinks and where the eyes look
+// change all the time without meaning anything, so they're left out.
+const FEAT = ['browDownLeft','browDownRight','browInnerUp','browOuterUpLeft','browOuterUpRight','cheekPuff','cheekSquintLeft','cheekSquintRight',
+  'eyeSquintLeft','eyeSquintRight','eyeWideLeft','eyeWideRight','jawForward','jawLeft','jawOpen','jawRight','mouthClose',
+  'mouthDimpleLeft','mouthDimpleRight','mouthFrownLeft','mouthFrownRight','mouthFunnel','mouthLeft','mouthLowerDownLeft','mouthLowerDownRight',
+  'mouthPressLeft','mouthPressRight','mouthPucker','mouthRight','mouthRollLower','mouthRollUpper','mouthShrugLower','mouthShrugUpper',
+  'mouthSmileLeft','mouthSmileRight','mouthStretchLeft','mouthStretchRight','mouthUpperUpLeft','mouthUpperUpRight','noseSneerLeft','noseSneerRight'];
+const NF = FEAT.length, FIDX = new Map(FEAT.map((n, i) => [n, i]));
+const isMouth = n => /^(jaw|mouth|cheek)/.test(n);
+// weights: the mouth and jaw carry speech; brows, eyes and nose count a little less (and not at all in "Mouth and jaw")
+const weights = () => FEAT.map(n => isMouth(n) ? 1 : S.parts === 'mouth' ? 0 : 0.7);
+let W = null;
+function faceDist(a, b){
+  if (!W) W = weights();
+  let s = 0; for (let k=0;k<NF;k++){ const d = (a[k] || 0) - (b[k] || 0); s += W[k]*d*d; }
+  return Math.sqrt(s);
+}
+const sim = d => clamp(1 - d/(2*S.radius), 0, 1);   // 50% at the edge of the Match distance
+function vecFromCats(cats){
+  const v = new Array(NF).fill(0);
+  (cats || []).forEach(c => { const i = FIDX.get(c.categoryName); if (i != null) v[i] = c.score; });
+  return v;
+}
+const prettyFeat = n => n.replace(/([A-Z])/g, ' $1').toLowerCase().replace('mouth ', 'lips ').replace(' left', ' (L)').replace(' right', ' (R)');
+
+// Video frame (u, v in 0–1) → canvas coordinates (0–1 across, 0–ASPECT down). The view is 4:3; a wider video is cropped at the sides.
+function camMap(u, v){
+  const vw = video.videoWidth || 640, vh = video.videoHeight || 480, A = vw/vh, R = 4/3;
+  let x = u, y = v;
+  if (A > R){ const f = R/A; x = (u - (1-f)/2)/f; }
+  else if (A < R){ const f = A/R; y = (v - (1-f)/2)/f; }
+  if (CAM.mirror) x = 1 - x;
+  return {x, y: y*ASPECT};
+}
+// Head distance: how far apart the outer eye corners look, as a share of the frame height. A closer head looks bigger.
+function eyeSpan(L, vw, vh){ return Math.hypot((L[33].x - L[263].x)*vw, (L[33].y - L[263].y)*vh)/vh; }
+const pitchAt = t => S.lowF * (S.highF/S.lowF)**t;
+const tOfPitch = f => Math.log(f/S.lowF)/Math.log(S.highF/S.lowF);
+
+// Which learned sound is your face making? The closest face wins, unless your resting face is closer
+// or nothing is within the Match distance. A new winner must hold for SWITCH_FRAMES frames.
+function matchFace(q){
+  const ds = S.els.map(el => ({el, d:faceDist(q, el.face)})).sort((a, b) => a.d - b.d);
+  CAM.dists = new Map(ds.map(o => [o.el.id, o.d]));
+  CAM.dRest = S.rest ? faceDist(q, S.rest) : Infinity;
+  const best = ds[0];
+  CAM.why = !best ? 'none' : best.d >= CAM.dRest ? 'rest' : best.d > S.radius ? 'far' : 'match';
+  const pick = CAM.why === 'match' ? best.el : null, now = S.match ? S.match.el : null;
+  if (pick === now){ CAM.pend = undefined; CAM.pendN = 0; if (now) S.match.d = best.d; return; }
+  if (CAM.pend === pick) CAM.pendN++; else { CAM.pend = pick; CAM.pendN = 1; }
+  if (CAM.pendN >= SWITCH_FRAMES){ S.match = pick ? {el:pick, d:best.d} : null; CAM.pend = undefined; CAM.pendN = 0; }
+}
+function onFace(res){
+  CAM.dirty = true;
+  const L = res && res.faceLandmarks && res.faceLandmarks[0], B = res && res.faceBlendshapes && res.faceBlendshapes[0];
+  if (!L || !B){
+    if (CAM.face && ++CAM.face.miss >= LOST_FRAMES){ CAM.face = null; CAM.pitch = null; S.headF0 = null; S.match = null; CAM.dists = new Map(); CAM.why = 'none'; }
+    update(); return;
+  }
+  const vw = video.videoWidth || 640, vh = video.videoHeight || 480, raw = vecFromCats(B.categories);
+  if (!CAM.face) CAM.face = {v:raw.slice(), ls:Math.log(Math.max(1e-4, eyeSpan(L, vw, vh)))};
+  const F = CAM.face; F.miss = 0;
+  for (let k=0;k<NF;k++) F.v[k] += FACE_SMOOTH*(raw[k] - F.v[k]);
+  F.pts = L.map(q => camMap(q.x, q.y));
+  let x0 = 1, y0 = 1, x1 = 0, y1 = 0; L.forEach(q => { x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y); });
+  F.box = {x0, y0, x1, y1};
+  // pitch from head distance
+  F.ls += 0.35*(Math.log(Math.max(1e-4, eyeSpan(L, vw, vh))) - F.ls); F.size = Math.exp(F.ls);
+  const t = clamp(Math.log(F.size/CAM.far)/Math.log(CAM.near/CAM.far), 0, 1);
+  let f = pitchAt(t); if (S.semis) f = 440 * 2**(Math.round(12*Math.log2(f/440))/12);
+  CAM.pitch = {t, f, size:F.size}; S.headF0 = f;
+  // learning: a recording, or a face on its own
+  if (S.cap) capFace(F.v);
+  if (CAM.collect){ CAM.collect.vs.push(F.v.slice()); if (performance.now() >= CAM.collect.until) finishCollect(); }
+  // the first time the camera sees you, learn your resting face (if there isn't one yet)
+  if (!S.rest && !CAM.autoRest && !S.cap && !CAM.collect){ CAM.autoRest = true; collectFace('rest'); }
+  if (S.cap || CAM.collect || S.busy){ S.match = null; CAM.dists = new Map(S.els.map(el => [el.id, faceDist(F.v, el.face)])); }
+  else matchFace(F.v);
+  update();
+}
+// Tracking runs on its own timer (≤ 30 times a second), separate from drawing, so a slow tracker can't starve the page.
+function detectLoop(){
+  if (CAM.state !== 'on') return;
+  const t0 = performance.now();
+  if (CAM.lm && !CAM.detecting && video.readyState >= 2 && video.currentTime !== CAM.lastT){
+    CAM.lastT = video.currentTime; CAM.detecting = true;
+    let res = null;
+    try {
+      res = CAM.lm.detectForVideo(CAM.useCanvas ? frameCanvas() : video, t0);
+      CAM.errN = 0; CAM.lastErr = '';
+    } catch(e){
+      // Some Chrome setups can't hand the live video straight to the tracker; after a few failures, pass it still frames instead
+      CAM.lastErr = (e && e.message || String(e)).slice(0, 140);
+      if (++CAM.errN >= 5 && !CAM.useCanvas){ CAM.useCanvas = true; CAM.errN = 0; say('info', 'The tracker could not read the live video, so it now reads still frames copied from it.'); }
+    }
+    const ms = performance.now() - t0;
+    CAM.detecting = false; CAM.nDet++; CAM.ms = CAM.ms ? CAM.ms*0.9 + ms*0.1 : ms;
+    if (CAM.lmDel === 'GPU' && (ms > 1200 || (ms > 250 && ++CAM.slow > 6))){ switchDelegate('CPU', 'The graphics card was too slow for face tracking, so it now runs on the processor.'); return; }
+    if (ms < 250) CAM.slow = 0;
+    onFace(res);
+  }
+  const spent = performance.now() - t0;
+  CAM.timer = setTimeout(detectLoop, Math.max(4, DETECT_GAP - spent));
+}
+// Drawing and the status chips, once per screen frame, only when something changed.
+function camLoop(){
+  if (!camDrawing()) return;
+  CAM.raf = requestAnimationFrame(camLoop);
+  const now = performance.now();
+  if (CAM.dirty || S.cap || CAM.collect){ CAM.dirty = false; draw(); }
+  renderFaceChip();
+  if (CAM.stream){
+    if (video.currentTime !== CAM.lastVT){ CAM.lastVT = video.currentTime; CAM.lastAdvance = now; CAM.stalled = false; }
+    else if (now - CAM.lastAdvance > 1500){
+      if (!CAM.stalled){ CAM.stalled = true; video.play().catch(() => {}); }
+      const tr = CAM.stream.getVideoTracks()[0];
+      if (tr && tr.readyState === 'ended'){ say('warn', 'The camera stopped (another app may have taken it). Click Start camera again.'); stopCam(); return; }
+    }
+  }
+  if (now - CAM.diagT > 1000){
+    CAM.fps = CAM.nDet*1000/(now - CAM.diagT || 1); CAM.nDet = 0; CAM.diagT = now;
+    const d = document.getElementById('diag');
+    if (d) d.textContent = CAM.state !== 'on' ? '' : CAM.stalled ? 'camera image stalled · restarting'
+      : `${CAM.lmDel === 'GPU' ? 'graphics card' : 'processor'}${CAM.useCanvas ? ' · still frames' : ''} · ${Math.round(CAM.fps)} fps · ${Math.round(CAM.ms)} ms`;
+    const er = document.getElementById('camErr');
+    if (er){ er.hidden = !CAM.lastErr; er.textContent = CAM.lastErr ? `Tracker error: ${CAM.lastErr}` : ''; }
+  }
+}
+const camDrawing = () => CAM.state === 'on' || CAM.state === 'loading';
+let fc = null, fcx = null;
+function frameCanvas(){
+  const vw = video.videoWidth || 640, vh = video.videoHeight || 480, k = Math.min(1, 640/vw);
+  if (!fc){ fc = document.createElement('canvas'); fcx = fc.getContext('2d', {willReadFrequently:true}); }
+  const w = Math.round(vw*k), h = Math.round(vh*k);
+  if (fc.width !== w || fc.height !== h){ fc.width = w; fc.height = h; }
+  fcx.drawImage(video, 0, 0, w, h);
+  return fc;
+}
+// a small square picture of your face (so you can see which face goes with which sound)
+let sc = null;
+function snapshot(){
+  const F = CAM.face, vw = video.videoWidth, vh = video.videoHeight;
+  if (!F || !F.box || !vw || !vh) return null;
+  try {
+    if (!sc){ sc = document.createElement('canvas'); sc.width = sc.height = 88; }
+    const b = F.box, cx = (b.x0 + b.x1)/2*vw, cy = (b.y0 + b.y1)/2*vh, side = Math.min(vw, vh, 1.25*Math.max((b.x1 - b.x0)*vw, (b.y1 - b.y0)*vh));
+    const x = sc.getContext('2d'); x.save();
+    if (CAM.mirror){ x.translate(88, 0); x.scale(-1, 1); }
+    x.drawImage(video, cx - side/2, cy - side/2, side, side, 0, 0, 88, 88); x.restore();
+    return sc.toDataURL('image/jpeg', 0.7);
+  } catch(e){ return null; }
+}
+let MPmod = null, MPfs = null, FACE_CONN = [];
+async function makeTracker(del){
+  if (!MPmod){
+    MPmod = await import(MPV + '/vision_bundle.mjs');
+    MPfs = await MPmod.FilesetResolver.forVisionTasks(MPV + '/wasm');
+    const FL = MPmod.FaceLandmarker;
+    FACE_CONN = [FL.FACE_LANDMARKS_LIPS, FL.FACE_LANDMARKS_LEFT_EYE, FL.FACE_LANDMARKS_RIGHT_EYE, FL.FACE_LANDMARKS_LEFT_EYEBROW,
+                 FL.FACE_LANDMARKS_RIGHT_EYEBROW, FL.FACE_LANDMARKS_FACE_OVAL].filter(Boolean);
+  }
+  const opts = d => ({baseOptions:{modelAssetPath:MODEL, delegate:d}, runningMode:'VIDEO', numFaces:1, outputFaceBlendshapes:true,
+                      minFaceDetectionConfidence:0.5, minFacePresenceConfidence:0.5, minTrackingConfidence:0.5});
+  try { const lm = await MPmod.FaceLandmarker.createFromOptions(MPfs, opts(del)); return {lm, del}; }
+  catch(e){ if (del === 'GPU'){ const lm = await MPmod.FaceLandmarker.createFromOptions(MPfs, opts('CPU')); return {lm, del:'CPU'}; } throw e; }
+}
+async function switchDelegate(del, msg){
+  CAM.delegate = del; pressSeg('segDel', del); save();
+  if (!CAM.lm || CAM.lmDel === del) return;
+  const old = CAM.lm; CAM.lm = null; clearTimeout(CAM.timer);
+  try { old.close(); } catch(e){}
+  try { const t = await makeTracker(del); CAM.lm = t.lm; CAM.lmDel = t.del; }
+  catch(e){ CAM.err = e && e.message || ''; stopCam(); CAM.state = 'nomodel'; renderCam(); return; }
+  CAM.ms = 0; CAM.slow = 0;
+  if (msg) say('info', msg);
+  if (CAM.state === 'on') detectLoop();
+}
+async function startCam(){
+  ensureAudio();
+  if (camDrawing() || CAM.state === 'asking') return;
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){ CAM.state = 'blocked'; CAM.err = 'no camera API'; renderCam(); return; }
+  CAM.state = 'asking'; renderCam();
+  try {
+    // ask for the microphone in the same question as the camera, so there is only one prompt
+    const wantMic = S.source === 'mic' && !MIC && !micPending;
+    const vcon = {width:{ideal:640}, height:{ideal:480}, frameRate:{ideal:30, max:30}, facingMode:'user'};
+    let both = null;
+    if (wantMic){ try { both = await navigator.mediaDevices.getUserMedia({video:vcon, audio:MIC_AUDIO}); } catch(e){ both = null; } }
+    if (both){
+      CAM.stream = new MediaStream(both.getVideoTracks());
+      try { attachMic(new MediaStream(both.getAudioTracks())); }
+      catch(e){ both.getAudioTracks().forEach(t => t.stop()); S.mic = 'error'; S.micErr = e && e.message || String(e); renderSrc(); }
+    } else {
+      CAM.stream = await navigator.mediaDevices.getUserMedia({video:vcon, audio:false});
+    }
+  } catch(e){ CAM.state = 'blocked'; CAM.err = e && e.name || ''; renderCam(); return; }
+  video.srcObject = CAM.stream; video.hidden = false; applyVideoLook();
+  try { await video.play(); } catch(e){}
+  CAM.lastAdvance = performance.now(); CAM.diagT = performance.now();
+  CAM.state = 'loading'; renderCam(); camLoop();
+  if (!CAM.lm){
+    try { const t = await makeTracker(CAM.delegate); CAM.lm = t.lm; CAM.lmDel = t.del; }
+    catch(e){ stopStream(); CAM.state = 'nomodel'; CAM.err = e && e.message || ''; renderCam(); draw(); return; }
+  }
+  if (!CAM.stream) return;            // stopped while loading
+  CAM.state = 'on'; renderCam(); detectLoop();
+}
+function stopStream(){
+  cancelAnimationFrame(CAM.raf); clearTimeout(CAM.timer);
+  if (CAM.stream) CAM.stream.getTracks().forEach(t => t.stop());
+  CAM.stream = null; video.srcObject = null; video.hidden = true;
+}
+function stopCam(){
+  stopStream(); CAM.state = 'off';
+  if (S.cap) finishCapture();
+  CAM.collect = null; CAM.face = null; CAM.pitch = null; S.headF0 = null; S.match = null; CAM.dists = new Map();
+  gate(); renderCam(); update(); draw();
+}
+function applyVideoLook(){ video.style.opacity = Math.max(0.05, CAM.vidA); video.classList.toggle('mirror', CAM.mirror); }
+video.addEventListener('pause', () => { if (CAM.stream) video.play().catch(() => {}); });
+
+function faceState(){
+  if (S.cap) return {k:'fist', t:'● Recording'};
+  if (CAM.collect) return {k:'open', t: CAM.collect.kind === 'rest' ? 'Learning resting face…' : 'Learning face…'};
+  if (S.busy) return {k:'open', t:'Measuring…'};
+  if (!CAM.face) return {k:'none', t:'No face in view'};
+  if (!S.els.length) return {k:'open', t:'Face found · press Space to record'};
+  if (S.match) return {k:'rhand', t:`Playing "${S.match.el.name}" · ${Math.round(sim(S.match.d)*100)}%`};
+  return {k:'open', t: CAM.why === 'rest' ? 'Resting face · silent' : 'No match · silent'};
+}
+function pitchState(){
+  if (S.pitchMode !== 'head') return {k:'off', t:'Head-distance pitch is off · click to turn on'};
+  if (!CAM.pitch) return {k:'none', t:'Pitch · no face in view'};
+  return {k:'pitch', t:`Pitch · ${Math.round(CAM.pitch.f)} Hz · ${noteName(CAM.pitch.f)}`};
+}
+let chipKey = '', rChipKey = '';
+function renderFaceChip(){
+  const chip = document.getElementById('faceChip'); if (!chip) return;
+  const st = faceState(), key = st.k + st.t;
+  if (key !== chipKey){ chipKey = key; chip.className = 'hchip ' + st.k; chip.textContent = st.t; }
+  const rc = document.getElementById('rChip');
+  if (rc){ const r = pitchState(), rk = r.k + r.t; if (rk !== rChipKey){ rChipKey = rk; rc.className = 'hchip ' + r.k; rc.textContent = r.t; } }
+  const sz = document.getElementById('sizeOut');
+  if (sz) sz.textContent = CAM.pitch ? `now ${CAM.pitch.size.toFixed(3)} · far ${CAM.far.toFixed(3)} · near ${CAM.near.toFixed(3)}` : `far ${CAM.far.toFixed(3)} · near ${CAM.near.toFixed(3)}`;
+}
+
+// ---------- Drawing ----------
+const spaceC = document.getElementById('space'), harmC = document.getElementById('harm'), waveC = document.getElementById('wave');
+function fit(c){
+  const r = c.getBoundingClientRect(), d = window.devicePixelRatio || 1;
+  const w = Math.max(1, Math.round(r.width*d)), h = Math.max(1, Math.round(r.height*d));
+  if (c.width!==w || c.height!==h){ c.width=w; c.height=h; }
+  const x = c.getContext('2d'); x.setTransform(d,0,0,d,0,0); return {x, w:r.width, h:r.height};
+}
+let SW = 1;
+const px = p => ({x:p.x*SW, y:p.y*SW});
+// text with a halo so it stays readable over the camera image
+function label(x, text, X, Y){
+  x.lineJoin = 'round'; x.strokeStyle = T.card; x.lineWidth = 4; x.strokeText(text, X, Y);
+  x.fillStyle = T.ink; x.fillText(text, X, Y);
+}
+function badge(x, X, Y, color, title, sub){
+  x.font = `700 20px ${T['f-display']}`; const tw = x.measureText(title).width;
+  x.font = `12px ${T['f-mono']}`; const sw = sub ? x.measureText(sub).width : 0;
+  const bw = Math.max(tw + (color ? 26 : 0), sw) + 24, bh = sub ? 56 : 38;
+  x.globalAlpha = 0.9; x.fillStyle = T.card; x.beginPath(); x.roundRect ? x.roundRect(X, Y, bw, bh, 8) : x.rect(X, Y, bw, bh); x.fill(); x.globalAlpha = 1;
+  let tx = X + 12;
+  if (color){ x.fillStyle = color; x.beginPath(); x.arc(tx + 7, Y + 19, 7, 0, 7); x.fill(); tx += 22; }
+  x.font = `700 20px ${T['f-display']}`; x.fillStyle = T.ink; x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillText(title, tx, Y + 19);
+  if (sub){ x.font = `12px ${T['f-mono']}`; x.fillStyle = T.muted; x.fillText(sub, X + 12, Y + 41); }
+}
+function draw(){
+  const {x, w, h} = fit(spaceC); SW = w;
+  x.clearRect(0,0,w,h);
+  $('stage').classList.toggle('recording', !!S.cap);
+  if (!camDrawing()){
+    x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.font = `italic 20px ${T['f-display']}`; label(x, 'Your face plays the sounds', w/2, h/2 - 26);
+    x.font = `14px ${T['f-body']}`;
+    label(x, 'Start the camera, then hold Space while making a sound and a face.', w/2, h/2 + 4);
+    label(x, 'Make the same face again to hear the sound.', w/2, h/2 + 26);
+    return;
+  }
+  const F = CAM.face;
+  const col = S.cap ? T.rec : S.match ? S.match.el.color : T.accent;
+  if (F && F.pts && CAM.skel && FACE_CONN.length){
+    x.strokeStyle = col; x.globalAlpha = 0.85; x.lineWidth = 1.6; x.lineCap = 'round'; x.beginPath();
+    FACE_CONN.forEach(set => set.forEach(c => { const a = px(F.pts[c.start]), b = px(F.pts[c.end]); x.moveTo(a.x, a.y); x.lineTo(b.x, b.y); }));
+    x.stroke(); x.globalAlpha = 1;
+  }
+  if (S.pitchMode === 'head') drawPitchScale(x, w, h);
+  if (S.cap){
+    const t = (performance.now() - S.cap.t0)/1000, lv = Math.min(1, S.cap.level*12);
+    if (F && F.pts){
+      const m = px({x:(F.pts[13].x + F.pts[14].x)/2, y:(F.pts[13].y + F.pts[14].y)/2});
+      x.strokeStyle = T.rec; x.lineWidth = 3; x.beginPath(); x.arc(m.x, m.y, 18 + 30*lv, 0, 7); x.stroke();
+    }
+    badge(x, 12, 12, T.rec, `Recording ${t.toFixed(1)} s`, S.cap.level > LIVE_THR ? 'hold your face and the sound' : 'no sound yet');
+  } else if (CAM.collect){
+    const left = Math.max(0, (CAM.collect.until - performance.now())/1000);
+    badge(x, 12, 12, T.accent, CAM.collect.kind === 'rest' ? 'Relax your face' : 'Hold the face', `learning · ${left.toFixed(1)} s`);
+  } else if (S.busy){
+    badge(x, 12, 12, null, 'Measuring…', null);
+  } else if (!F){
+    badge(x, 12, 12, null, 'No face in view', 'face the camera');
+  } else if (!S.els.length){
+    badge(x, 12, 12, null, 'Press Space to record', 'hold Space, make a sound and a face');
+  } else if (S.match){
+    badge(x, 12, 12, S.match.el.color, S.match.el.name, `match ${Math.round(sim(S.match.d)*100)}% · distance ${S.match.d.toFixed(2)}`);
+  } else {
+    const best = [...CAM.dists.entries()].sort((a, b) => a[1] - b[1])[0], bel = best && S.els.find(e => e.id === best[0]);
+    badge(x, 12, 12, null, CAM.why === 'rest' ? 'Resting · silent' : 'No match · silent',
+      bel ? `closest: ${bel.name} · ${best[1].toFixed(2)} (needs ≤ ${S.radius.toFixed(2)})` : null);
+  }
+}
+
+function drawPitchScale(x, w, h){
+  const X = w - 22, yOf = t => h*(0.9 - 0.8*t), R = CAM.pitch;
+  x.globalAlpha = 0.85; x.strokeStyle = T.pitch; x.lineWidth = 3; x.lineCap = 'round';
+  x.beginPath(); x.moveTo(X, yOf(0)); x.lineTo(X, yOf(1)); x.stroke();
+  x.font = `600 11px ${T['f-mono']}`; x.textAlign = 'right'; x.textBaseline = 'middle';
+  const m0 = Math.ceil(12*Math.log2(S.lowF/440) + 69), m1 = Math.floor(12*Math.log2(S.highF/440) + 69);
+  for (let m = m0; m <= m1; m++){
+    const f = 440*2**((m-69)/12), y = yOf(tOfPitch(f)), isC = ((m%12)+12)%12 === 0;
+    x.lineWidth = isC ? 2 : 1; x.beginPath(); x.moveTo(X - (isC ? 8 : 4), y); x.lineTo(X, y); x.stroke();
+    if (isC) label(x, noteName(f), X - 11, y);
+  }
+  x.globalAlpha = 1; x.font = `600 11px ${T['f-body']}`; x.textAlign = 'right';
+  label(x, 'closer', X + 6, yOf(1) - 14); label(x, 'further', X + 6, yOf(0) + 14);
+  if (R){
+    const y = yOf(R.t);
+    x.fillStyle = T.pitch; x.strokeStyle = T.card; x.lineWidth = 2;
+    x.beginPath(); x.moveTo(X + 9, y); x.lineTo(X + 1, y - 6); x.lineTo(X + 1, y + 6); x.closePath(); x.fill();
+    x.beginPath(); x.arc(X, y, 6, 0, 7); x.fill(); x.stroke();
+    x.font = `700 13px ${T['f-mono']}`; x.textAlign = 'right';
+    label(x, `${noteName(R.f)} · ${Math.round(R.f)} Hz`, X - 12, y - 14);
+  }
+}
+function drawHarm(){
+  const {x,w,h} = fit(harmC); x.clearRect(0,0,w,h);
+  const XM = 10000, L=34, R=8, Tp=18, B=22, pw=w-L-R, ph=h-Tp-B, DBMIN=-60;
+  const fx = f => L + f/XM*pw, dy = db => Tp + (Math.max(DBMIN,Math.min(0,db))/DBMIN)*ph;
+  x.font = `11px ${T['f-mono']}`; x.textBaseline='middle';
+  for (let db=0; db>=DBMIN; db-=20){
+    x.strokeStyle = T.grid; x.lineWidth=1; x.beginPath(); x.moveTo(L,dy(db)); x.lineTo(L+pw,dy(db)); x.stroke();
+    x.fillStyle = T.muted; x.textAlign='right'; x.fillText(db+'', L-6, dy(db));
+  }
+  x.textAlign='center'; x.textBaseline='top';
+  for (let f=0; f<XM; f+=2000){ x.fillStyle=T.muted; x.fillText(f? (f/1000)+'k' : '0', fx(f), h-B+6); }
+  x.textAlign='right'; x.fillText('10 kHz', L+pw, h-B+6);
+  if (cur.none){
+    x.fillStyle = T.muted; x.font = `13px ${T['f-body']}`; x.textAlign='center'; x.textBaseline='middle';
+    x.fillText(S.els.length ? 'Make one of your faces to listen' : 'Nothing to play yet', L+pw/2, Tp+ph/2); return;
+  }
+  // one dB scale for both parts: the power of each harmonic, and the noise power in each band
+  const hp = cur.amps.map(a => a*a/2), np = cur.ng.map((_, b) => bandPower(cur.ng, b));
+  const ref = Math.max(1e-12, ...hp, ...np), dB = p => 10*Math.log10(p/ref + 1e-12), f0 = cur.f0;
+  if (cur.gn > 0.01){
+    x.beginPath(); x.moveTo(fx(NBF[0]), dy(DBMIN));
+    NBF.forEach((fc, b) => x.lineTo(fx(fc), dy(dB(np[b]))));
+    x.lineTo(fx(NBF[NB-1]), dy(DBMIN)); x.closePath();
+    x.fillStyle = T.noise; x.globalAlpha = 0.28; x.fill(); x.globalAlpha = 0.9;
+    x.strokeStyle = T.noise; x.lineWidth = 1.5; x.beginPath(); NBF.forEach((fc, b) => { const X = fx(fc), Y = dy(dB(np[b])); b ? x.lineTo(X, Y) : x.moveTo(X, Y); }); x.stroke();
+    x.globalAlpha = 1;
+  }
+  if (cur.gv > 0.05){
+    x.strokeStyle = T.muted; x.globalAlpha = 0.6; x.lineWidth = 1.2; x.setLineDash([4,3]); x.beginPath();
+    for (let i=0, first=true; i<=pw; i+=2){
+      const f = Math.max(20, i/pw*XM); if (f > FMAX) break;
+      let a;
+      if (S.blend === 'formant') a = envMag(f, cur.set) * f0/f * cur.norm;
+      else { let db=0; cur.shapeC.forEach(([fr,wt]) => db += wt*envDB(fr, f)); a = 10**(db/20) * cur.norm; }
+      const y = dy(dB(a*a/2)); first ? x.moveTo(L+i,y) : x.lineTo(L+i,y); first = false;
+    }
+    x.stroke(); x.setLineDash([]); x.globalAlpha = 1;
+    const bw = Math.max(1.5, Math.min(5, pw/(XM/f0)*0.45));
+    x.fillStyle = T.accent;
+    hp.forEach((p,i)=>{ const X=fx((i+1)*f0), y=dy(dB(p)); x.fillRect(X-bw/2, y, bw, Tp+ph-y); });
+    x.font = `600 11px ${T['f-mono']}`; x.textAlign='center'; x.textBaseline='bottom';
+    cur.F.slice(0, cur.est?2:3).forEach((F,i)=>{
+      const X = fx(F); x.strokeStyle = T.ink; x.lineWidth=1; x.beginPath(); x.moveTo(X,Tp-2); x.lineTo(X,Tp+5); x.stroke();
+      x.fillStyle = T.ink; x.fillText('F'+(i+1), X, Tp-3);
+    });
+  }
+}
+
+function drawWave(){
+  const {x,w,h} = fit(waveC); x.clearRect(0,0,w,h);
+  x.strokeStyle = T.grid; x.lineWidth=1; x.beginPath(); x.moveTo(0,h/2); x.lineTo(w,h/2); x.stroke();
+  if (cur.none) return;
+  if (cur.gv < 0.05){
+    x.fillStyle = T.muted; x.font = `13px ${T['f-body']}`; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillText('Noise only: no repeating waveform', w/2, h/2 - 12); return;
+  }
+  const N = 600, s = []; let mx = 1e-9;
+  for (let i=0;i<N;i++){ const t = 3*i/N; let v=0; cur.amps.forEach((a,k)=> v += a*Math.sin(2*Math.PI*(k+1)*t)); s.push(v); mx = Math.max(mx, Math.abs(v)); }
+  for (let p=1;p<3;p++){ const X=w*p/3; x.setLineDash([2,4]); x.beginPath(); x.moveTo(X,4); x.lineTo(X,h-4); x.stroke(); }
+  x.setLineDash([]);
+  x.strokeStyle = T.ink; x.lineWidth = 1.6; x.beginPath();
+  s.forEach((v,i)=>{ const X=i/(N-1)*w, Y=h/2 - v/mx*(h/2-8); i? x.lineTo(X,Y) : x.moveTo(X,Y); }); x.stroke();
+  x.fillStyle = T.muted; x.font = `11px ${T['f-mono']}`; x.textAlign='right'; x.textBaseline='top';
+  x.fillText(`voiced part · 3 periods · ${(3000/cur.f0).toFixed(1)} ms`, w-2, 2);
+}
+
+// ---------- Readouts ----------
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function noteName(f){
+  const names=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'], r = Math.round(69 + 12*Math.log2(f/440));
+  return names[(r%12+12)%12] + (Math.floor(r/12)-1);
+}
+function renderReadouts(){
+  const el = cur.none ? null : cur.items[0].el;
+  if (!el){
+    $('mix').innerHTML = `<span class="empty">${!S.els.length ? 'Nothing learned yet. Start the camera, then hold Space while you make a sound and a face.'
+      : CAM.state !== 'on' ? 'Start the camera, then make one of your faces to play its sound.'
+      : !CAM.face ? 'Face the camera.' : CAM.why === 'rest' ? 'Resting face: silent. Make one of your faces to play its sound.'
+      : 'This face is not close enough to any learned face, so nothing plays.'}</span>`;
+    $('nearName').textContent = '—';
+    $('nearWord').textContent = S.els.length ? 'Make one of your faces to hear its sound' : 'Record a sound, then make its face to hear it';
+    $('formants').innerHTML = ''; $('harmCap').textContent = '';
+  } else {
+    const how = S.preview ? 'preview' : `match ${Math.round(sim(S.match.d)*100)}%`;
+    $('mix').innerHTML = `<span class="chip"><span class="dot" style="background:${el.color}"></span>${esc(el.name)}<span class="pct">${how}</span></span>`;
+    const k = soundKind(cur.gn*cur.gn, cur.nz, cur.F, cur.f0);
+    $('nearName').textContent = el.name;
+    $('nearWord').innerHTML = k.kind === 'vowel'
+      ? `nearest standard vowel <i>${k.sym}</i>, "${k.say}" as in <i>${k.word}</i>`
+      : `sounds like the ${k.voiced ? 'voiced ' : ''}fricative <i>${k.sym}</i>, "${k.say}" as in <i>${k.word}</i>`;
+    const showV = cur.gv > 0.2;
+    $('formants').innerHTML = (showV ? cur.F.map((F,i)=>`<span>F${i+1}${cur.est?' ≈':''} <b>${Math.round(F)}</b> Hz</span>`).join('') + `<span>pitch <b>${Math.round(cur.f0)}</b> Hz</span>` : '')
+      + `<span>noise <b>${Math.round(cur.gn*cur.gn*100)}</b>%</span>`
+      + (cur.gn > 0.2 ? `<span>noise centre <b>${(2**cur.nzc/1000).toFixed(1)}</b> kHz</span>` : '')
+      + (S.follow ? `<span>level <b>${Math.round(20*Math.log10(cur.g))}</b> dB</span>` : '');
+    const nTxt = cur.gn > 0.05 ? ` Shaded: the noise (hiss), shown as the power in each quarter-octave band.` : '';
+    $('harmCap').textContent = (cur.gv < 0.05 ? `Noise only, no harmonics.` : cur.est
+      ? `${cur.amps.length} harmonics of ${Math.round(cur.f0)} Hz, at the levels measured in your recording. Dashed line: that curve.`
+      : `${cur.amps.length} harmonics of ${Math.round(cur.f0)} Hz. Dashed line: the vocal-tract shape built from the formants measured in your recording.`) + nTxt;
+  }
+  S.els.forEach(e => {
+    const row = document.querySelector(`.erow[data-id="${e.id}"]`); if (!row) return;
+    const d = CAM.dists.get(e.id), s = d == null ? 0 : sim(d);
+    row.querySelector('.bar i').style.width = (s*100).toFixed(1)+'%';
+    row.querySelector('.p').textContent = d == null ? '' : Math.round(s*100)+'%';
+    row.classList.toggle('playing', !!el && el === e);
+  });
+  // the strongest face movements right now
+  const fb = $('facebars');
+  if (!CAM.face) fb.innerHTML = `<span>${CAM.state === 'on' ? 'No face in view.' : 'Camera off.'}</span>`;
+  else {
+    const top = FEAT.map((n, i) => [n, CAM.face.v[i], W ? W[i] : 1]).filter(a => a[2] > 0).sort((a, b) => b[1] - a[1]).slice(0, 8);
+    fb.innerHTML = top.map(([n, v]) => `<div><span title="${n}">${esc(prettyFeat(n))}</span><span class="bar"><i style="width:${(v*100).toFixed(0)}%"></i></span></div>`).join('');
+  }
+  if (S.pitchMode === 'rec') $('pitchOut').textContent = cur.none ? 'follows your recordings' : `${Math.round(cur.f0)} Hz · ${noteName(cur.f0)}`;
+  if (S.pitchMode === 'head') $('pitchOut').textContent = S.headF0 ? `${Math.round(S.headF0)} Hz · ${noteName(S.headF0)}`
+    : cur.none ? 'move your head closer or further' : `${Math.round(cur.f0)} Hz · from recordings (no face in view)`;
+}
+
+// The camera view redraws every frame it changes; the side panels (chart, waveform, readouts) at most ~16 times a second.
+let raf = 0, panelT = 0, panelLast = 0;
+function update(){
+  compute(); pushAudio(); CAM.dirty = true;
+  if (!camDrawing() && !raf) raf = requestAnimationFrame(() => { raf = 0; draw(); });
+  if (!panelT){
+    const wait = Math.max(0, 60 - (performance.now() - panelLast));
+    panelT = setTimeout(() => requestAnimationFrame(() => { panelT = 0; panelLast = performance.now(); drawHarm(); drawWave(); renderReadouts(); }), wait);
+  }
+}
+
+// ---------- Status line, camera line, source line, hint ----------
+let sayT = 0;
+function say(kind, text){
+  const el = $('status'); el.className = 'status ' + kind; el.textContent = text; el.hidden = false;
+  clearTimeout(sayT); if (kind !== 'info') sayT = setTimeout(hideSay, 9000);
+}
+function hideSay(){ $('status').hidden = true; }
+function renderCam(){
+  const el = $('camline'); chipKey = ''; rChipKey = '';
+  const st = CAM.state;
+  if (st === 'on') el.innerHTML = `<span><b>Camera on</b></span><span class="hchip" id="faceChip"></span><span class="hchip" id="rChip"></span><span class="diag" id="diag"></span><button class="btn" id="restBtn">Learn resting face (R)</button><button class="btn" id="camOff">Stop camera</button><span class="status warn" id="camErr" hidden></span>`;
+  else if (st === 'asking') el.innerHTML = '<span>Waiting for permission to use the camera…</span>';
+  else if (st === 'loading') el.innerHTML = '<span><b>Camera on.</b> Loading the face tracker…</span>';
+  else if (st === 'blocked') el.innerHTML = `<span>The camera isn't available${CAM.err ? ` (${esc(CAM.err)})` : ''}. Open this file in Safari, Chrome or Edge, allow the camera from the address-bar icon, and close other apps that use the camera. Pages shown inside Claude can't use it.</span><button class="btn" id="camOn">Try again</button>`;
+  else if (st === 'nomodel') el.innerHTML = `<span>Couldn't load the face tracker. It downloads from cdn.jsdelivr.net and storage.googleapis.com the first time, so this needs an internet connection.</span><button class="btn" id="camOn">Try again</button>`;
+  else el.innerHTML = `<button class="btn primary" id="camOn">Start camera</button><span>The app watches your face. The microphone turns on with the camera.</span>`;
+  const on = $('camOn'); on && on.addEventListener('click', startCam);
+  const off = $('camOff'); off && off.addEventListener('click', stopCam);
+  const rb = $('restBtn'); rb && rb.addEventListener('click', () => collectFace('rest'));
+  renderFaceChip();
+  const rc = $('rChip'); rc && rc.addEventListener('click', () => { if (S.pitchMode !== 'head') setPitchMode('head'); });
+}
+function renderSrc(){
+  const el = $('srcline');
+  if (S.source === 'mic'){
+    if (S.mic === 'on') el.innerHTML = `<span><b>Microphone on</b></span><span class="lvl"><i></i></span><button class="btn" id="micOff">Turn off</button>`;
+    else if (S.mic === 'asking') el.innerHTML = '<span>Waiting for permission to use the microphone…</span>';
+    else if (S.mic === 'blocked') el.innerHTML = `<span>The microphone wasn't allowed${S.micErr ? ` (${esc(S.micErr)})` : ''}. Allow it in the browser's prompt or its website settings, or switch to <b>Audio file</b>.</span><button class="btn" id="micOn">Try again</button><button class="btn" id="toFile">Use an audio file</button>`;
+    else if (S.mic === 'error') el.innerHTML = `<span>The microphone was allowed but couldn't be connected${S.micErr ? ` (${esc(S.micErr)})` : ''}.</span><button class="btn" id="micOn">Try again</button><button class="btn" id="toFile">Use an audio file</button>`;
+    else el.innerHTML = `<span>Microphone off.</span><button class="btn" id="micOn">Turn on microphone</button>`;
+  } else {
+    el.innerHTML = S.clip
+      ? `<span><b>${esc(S.clipName)}</b> · ${(S.clip.length/AFS).toFixed(1)} s. Pressing Space plays it from the start while your face is recorded.</span><button class="btn" id="load">Load another</button>`
+      : `<span>No file loaded.</span><button class="btn" id="load">Load audio file</button>`;
+  }
+  const on = $('micOn'); on && on.addEventListener('click', () => enableMic());
+  const off = $('micOff'); off && off.addEventListener('click', disableMic);
+  const tf = $('toFile'); tf && tf.addEventListener('click', () => setSource('file'));
+  const ld = $('load'); ld && ld.addEventListener('click', () => fileIn.click());
+}
+function renderHint(){
+  $('hint').innerHTML = S.mode === 'record'
+    ? (S.source === 'mic'
+      ? '<b>Record:</b> make a face and <b>hold Space</b> while you make the sound (or tap Space to start and again to stop). Keep the face still while you sound; the start and end are trimmed. <b>Play:</b> make the face again. Your <b>resting face</b> is silent; it is learned the first time the camera sees you, and you can re-learn it with <kbd>R</kbd>. Sounds can be vowels ("ah", "ee", "oo") or fricatives ("s", "sh", "f", "z", "v").'
+      : '<b>Audio file.</b> Make a face and press Space: the file plays from the start, and whatever plays while you hold Space is learned with that face.')
+    : '<b>Listen only.</b> Space does nothing; your faces only play the sounds you have learned.';
+}
+function renderRec(){
+  const b = $('recBtn'), on = !!S.cap;
+  b.classList.toggle('on', on); $('recTxt').textContent = on ? 'Stop (Space)' : S.busy ? 'Measuring…' : 'Record (Space)';
+  b.disabled = S.busy || S.mode !== 'record';
+}
+function renderRest(){
+  $('restline').innerHTML = S.rest
+    ? `<span><b>Resting face</b> learned · nothing plays while your face is closest to it.</span><button class="btn" id="restBtn2">Re-learn (R)</button>`
+    : `<span><b>Resting face</b> not learned yet · it is learned the first time the camera sees you.</span><button class="btn" id="restBtn2">Learn now (R)</button>`;
+  $('restBtn2').addEventListener('click', () => collectFace('rest'));
+}
+
+// ---------- List of learned sounds ----------
+function describe(el){
+  const f = el.frames[0], k = kindOfFrame(f);
+  return k.kind === 'vowel' ? `vowel · ${Math.round(f.f0)} Hz · F1 ${Math.round(f.F[0])} · F2 ${Math.round(f.F[1])} · like ${k.sym}`
+    : `${k.voiced ? `voiced fricative · ${Math.round(f.f0)} Hz` : 'fricative'} · like ${k.sym} ("${k.say}")`;
+}
+function buildList(){
+  const box = $('elist'); box.innerHTML = '';
+  if (!S.els.length){ box.innerHTML = '<p class="empty-list">Nothing learned yet. Sounds you record appear here with a picture of their face.</p>'; }
+  S.els.forEach(el => {
+    const row = document.createElement('div'); row.className = 'erow'; row.dataset.id = el.id;
+    row.innerHTML = `
+      <div class="etop">
+        ${el.thumb ? `<img class="thumb" alt="Face for ${esc(el.name)}" src="${el.thumb}">` : `<span class="thumb"></span>`}
+        <span class="sw pt" style="background:${el.color}"></span>
+        <input class="ename" maxlength="18" value="${esc(el.name)}" aria-label="Name of the sound">
+        <div class="ebtns">
+          <button class="btn" data-act="orig" ${el.seg && el.seg.length ? '' : 'disabled'}>▶ Original</button>
+          <button class="btn" data-act="synth">▶ Synth</button>
+          <button class="btn" data-act="face">Re-learn face</button>
+          <button class="btn danger" data-act="del">Delete</button>
+        </div>
+      </div>
+      <div class="ebot">
+        <span class="estat">${esc(describe(el))}</span>
+        <span class="bar"><i style="background:${el.color}"></i></span><span class="p"></span>
+      </div>`;
+    const nameIn = row.querySelector('.ename');
+    nameIn.addEventListener('input', () => { el.name = nameIn.value.slice(0,18) || 'Sound'; CAM.dirty = true; renderReadouts(); save(); });
+    row.querySelector('[data-act=orig]').addEventListener('click', () => playBuffer(el.seg, el.segRate));
+    row.querySelector('[data-act=synth]').addEventListener('click', () => previewEl(el));
+    row.querySelector('[data-act=face]').addEventListener('click', () => collectFace('el', el));
+    row.querySelector('[data-act=del]').addEventListener('click', () => removeEl(el));
+    box.appendChild(row);
+  });
+  $('undo').disabled = !S.els.length; $('clearAll').disabled = !S.els.length;
+  renderReadouts();
+}
+function removeEl(el){
+  if (S.preview === el) stopPreview();
+  if (S.match && S.match.el === el) S.match = null;
+  S.els = S.els.filter(e => e !== el); CAM.dists.delete(el.id); recomputeLevRef(); buildList(); update(); save();
+}
+$('undo').addEventListener('click', () => { const el = S.els[S.els.length-1]; if (el){ removeEl(el); say('info', `Removed "${el.name}".`); setTimeout(hideSay, 3000); } });
+let clearArm = 0;
+$('clearAll').addEventListener('click', () => {
+  const b = $('clearAll');
+  if (!clearArm){ b.textContent = 'Click again to clear'; clearArm = setTimeout(() => { clearArm = 0; b.textContent = 'Clear all'; }, 3000); return; }
+  clearTimeout(clearArm); clearArm = 0; b.textContent = 'Clear all';
+  stopPreview(); S.els = []; S.match = null; CAM.dists = new Map(); recomputeLevRef(); buildList(); update(); save();
+});
+
+// ---------- Keys: Space records (hold, or tap to start and tap to stop), R learns the resting face, M sound on/off ----------
+const TAP_MS = 350;
+let spaceDown = 0;
+const typing = t => { const tag = (t.tagName || '').toLowerCase(); return tag === 'textarea' || tag === 'select' || (tag === 'input' && !['range','checkbox','radio','button'].includes(t.type)); };
+document.addEventListener('keydown', e => {
+  if (typing(e.target) || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.code === 'Space'){
+    e.preventDefault(); if (e.repeat) return;
+    ensureAudio();
+    if (S.cap){ finishCapture(); spaceDown = 0; return; }    // a second tap stops a tapped recording
+    spaceDown = performance.now(); startCapture('key');
+  } else if (e.code === 'KeyR' && !e.repeat){ collectFace('rest'); }
+  else if (e.code === 'KeyM' && !e.repeat){ setHoverOn(!S.hoverOn); }
+});
+document.addEventListener('keyup', e => {
+  if (e.code !== 'Space' || typing(e.target)) return;
+  e.preventDefault();
+  // held longer than a tap: letting go stops; a short tap keeps recording until the next Space
+  if (spaceDown && S.cap && S.cap.via === 'key' && performance.now() - spaceDown > TAP_MS) finishCapture();
+  else if (spaceDown && S.cap) say('info', 'Recording… press Space again to stop.');
+  spaceDown = 0;
+});
+$('recBtn').addEventListener('click', e => { ensureAudio(); e.currentTarget.blur(); S.cap ? finishCapture() : startCapture('button'); });
+
+const PLAY_ON = '<path d="M2 5h3l4-3v12l-4-3H2z"/><path d="M11 4.5a4.5 4.5 0 0 1 0 7" stroke="currentColor" stroke-width="1.6" fill="none"/>';
+const PLAY_OFF = '<path d="M2 5h3l4-3v12l-4-3H2z"/><path d="M11 5.5l4 5M15 5.5l-4 5" stroke="currentColor" stroke-width="1.6"/>';
+function setHoverOn(on){
+  S.hoverOn = on; if (on) ensureAudio();
+  $('play').setAttribute('aria-pressed', on); $('playTxt').textContent = on ? 'Sound on' : 'Sound off';
+  $('playIcon').innerHTML = on ? PLAY_ON : PLAY_OFF; gate(); CAM.dirty = true;
+}
+$('play').addEventListener('click', () => setHoverOn(!S.hoverOn));
+document.addEventListener('pointerdown', () => ensureAudio(), {once:true});
+$('vol').addEventListener('input', e => { S.vol = +e.target.value; gate(); });
+
+function seg(id, fn){
+  const el = $(id);
+  el.addEventListener('click', e => { const b = e.target.closest('button'); if (b){ b.blur(); fn(b.dataset.v); } });
+}
+function pressSeg(id, v){ $(id).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v)); }
+function setSource(v){ S.source = v; pressSeg('segSource', v); renderSrc(); renderHint(); }
+seg('segMode', v => { S.mode = v; pressSeg('segMode', v); renderHint(); renderRec(); });
+seg('segSource', setSource);
+seg('segBlend', v => { S.blend = v; pressSeg('segBlend', v); update(); save(); });
+seg('segParts', v => { S.parts = v; W = null; pressSeg('segParts', v); update(); save(); });
+seg('segPitch', v => setPitchMode(v));
+function setPitchMode(v){
+  S.pitchMode = v; pressSeg('segPitch', v); $('pitch').disabled = v !== 'fixed';
+  if (v === 'fixed') $('pitchOut').textContent = `${Math.round(S.fixedF0)} Hz · ${noteName(S.fixedF0)}`;
+  update(); save();
+}
+const showRadius = () => $('radiusOut').textContent = S.radius.toFixed(2);
+$('radius').addEventListener('input', e => { S.radius = +e.target.value; showRadius(); update(); save(); });
+// head range: Low 40–400 Hz, High 150–1500 Hz (log sliders); High is kept at least a fifth above Low
+const LO = [40, 400], HI = [150, 1500];
+const toSl = (f, r) => Math.log(f/r[0])/Math.log(r[1]/r[0]), fromSl = (v, r) => r[0]*(r[1]/r[0])**v;
+function showRange(){
+  $('lowOut').textContent = `${Math.round(S.lowF)} Hz · ${noteName(S.lowF)}`;
+  $('highOut').textContent = `${Math.round(S.highF)} Hz · ${noteName(S.highF)}`;
+}
+$('lowF').addEventListener('input', e => {
+  S.lowF = fromSl(+e.target.value, LO);
+  if (S.highF < S.lowF*1.5){ S.highF = Math.min(HI[1], S.lowF*1.5); $('highF').value = toSl(S.highF, HI); }
+  showRange(); CAM.dirty = true; save();
+});
+$('highF').addEventListener('input', e => {
+  S.highF = fromSl(+e.target.value, HI);
+  if (S.highF < S.lowF*1.5){ S.lowF = Math.max(LO[0], S.highF/1.5); $('lowF').value = toSl(S.lowF, LO); }
+  showRange(); CAM.dirty = true; save();
+});
+$('semis').addEventListener('change', e => { S.semis = e.target.checked; save(); });
+// distance calibration: hold your head where you want the lowest / highest note and press the button
+function calib(which){
+  if (!CAM.pitch){ say('warn', 'Face the camera first, then press the button.'); return; }
+  const s0 = CAM.pitch.size;
+  if (which === 'far'){ CAM.far = s0; if (CAM.near < CAM.far*1.3) CAM.near = CAM.far*1.3; }
+  else { CAM.near = s0; if (CAM.far > CAM.near/1.3) CAM.far = CAM.near/1.3; }
+  say('ok', which === 'far' ? 'Saved: this distance now plays the lowest note.' : 'Saved: this distance now plays the highest note.');
+  save();
+}
+$('setFar').addEventListener('click', () => calib('far'));
+$('setNear').addEventListener('click', () => calib('near'));
+$('pitch').addEventListener('input', e => {
+  S.fixedF0 = PMIN * (PMAX/PMIN)**(+e.target.value);
+  $('pitchOut').textContent = `${Math.round(S.fixedF0)} Hz · ${noteName(S.fixedF0)}`; update(); save();
+});
+$('follow').addEventListener('change', e => { S.follow = e.target.checked; update(); save(); });
+$('vib').addEventListener('change', e => { S.vib = e.target.checked; update(); });
+$('noise').addEventListener('change', e => { S.noise = e.target.checked; update(); save(); });
+$('mirror').addEventListener('change', e => { CAM.mirror = e.target.checked; applyVideoLook(); CAM.dirty = true; save(); });
+$('skel').addEventListener('change', e => { CAM.skel = e.target.checked; CAM.dirty = true; save(); });
+$('vidA').addEventListener('input', e => { CAM.vidA = +e.target.value; applyVideoLook(); save(); });
+seg('segDel', v => switchDelegate(v));
+
+const redraw = () => { readTheme(); update(); };
+new ResizeObserver(() => update()).observe(spaceC);
+new ResizeObserver(() => update()).observe(harmC);
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', redraw);
+new MutationObserver(redraw).observe(document.documentElement, {attributes:true, attributeFilter:['data-theme']});
+if (document.fonts) document.fonts.ready.then(() => update());
+
+// test hook: feed synthetic face results without a camera
+window.__faceMap = {S, CAM, FEAT, onFace, faceDist, startCapture, finishCapture, collectFace, attachMic, ensureAudio, update, save, load, buildList,
+  get cur(){ return cur; }, get ac(){ return ac; }, get master(){ return master; },
+  fakeCam(){ CAM.state = 'on'; renderCam(); camLoop(); }};
+
+// ---------- Start ----------
+load(); recomputeLevRef(); readTheme();
+pressSeg('segBlend', S.blend); pressSeg('segPitch', S.pitchMode); pressSeg('segParts', S.parts);
+$('pitch').disabled = S.pitchMode !== 'fixed';
+$('pitch').value = Math.log(S.fixedF0/PMIN)/Math.log(PMAX/PMIN);
+if (S.pitchMode === 'fixed') $('pitchOut').textContent = `${Math.round(S.fixedF0)} Hz · ${noteName(S.fixedF0)}`;
+$('radius').value = S.radius; showRadius();
+$('follow').checked = S.follow; $('noise').checked = S.noise;
+$('lowF').value = toSl(S.lowF, LO); $('highF').value = toSl(S.highF, HI); $('semis').checked = S.semis; showRange();
+$('mirror').checked = CAM.mirror; $('skel').checked = CAM.skel; $('vidA').value = CAM.vidA; pressSeg('segDel', CAM.delegate);
+setHoverOn(true); renderCam(); renderSrc(); renderHint(); renderRec(); renderRest(); buildList(); update();
+})();
+</script>
+</body>
+</html>
